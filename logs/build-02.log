@@ -1,0 +1,127 @@
+*** GOWIN Tcl Command Line Console  *** 
+current device: GW2A-18C  GW2A-LV18PG256C8/I7
+add new file: "retro/hdmi/audio_clock_regeneration_packet.sv"
+add new file: "retro/hdmi/audio_info_frame.sv"
+add new file: "retro/hdmi/audio_sample_packet.sv"
+add new file: "retro/hdmi/auxiliary_video_information_info_frame.sv"
+add new file: "retro/hdmi/hdmi.sv"
+add new file: "retro/hdmi/packet_assembler.sv"
+add new file: "retro/hdmi/packet_picker.sv"
+add new file: "retro/hdmi/serializer.sv"
+add new file: "retro/hdmi/source_product_description_info_frame.sv"
+add new file: "retro/hdmi/tmds_channel.sv"
+add new file: "retro/misc/hid.v"
+add new file: "retro/misc/mcu_spi.v"
+add new file: "retro/misc/osd_u8g2.v"
+add new file: "retro/misc/sd_card.v"
+add new file: "retro/misc/sd_rw.v"
+add new file: "retro/misc/sdcmd_ctrl.v"
+add new file: "retro/kbd_map.v"
+add new file: "retro/pll.v"
+add new file: "retro/sd_loader.v"
+add new file: "retro/sdram16.v"
+add new file: "retro/sysctrl_trs.v"
+add new file: "retro/testpat.v"
+add new file: "retro/video_out.v"
+add new file: "retro/trs80nano.sv"
+add new file: "rtl/cmd_loader.sv"
+add new file: "rtl/keyboard.sv"
+add new file: "rtl/ym2149.sv"
+add new file: "rtl/z80_regset.sv"
+add new file: "rtl/dpram.v"
+add new file: "rtl/fdc1771/fdc1771.sv"
+add new file: "rtl/fdc1771/floppy.v"
+add new file: "rtl/micro_rs232.vhd"
+add new file: "rtl/T80/T80_Reg.vhd"
+add new file: "rtl/T80/T80_MCode.vhd"
+add new file: "rtl/T80/T80_ALU.vhd"
+add new file: "rtl/T80/T80.vhd"
+add new file: "rtl/T80/T80pa.vhd"
+add new file: "rtl/T80/T80s.vhd"
+add new file: "rtl/videoctrl.vhd"
+add new file: "rtl/trs80.vhd"
+add new file: "retro/trs80nano.cst"
+add new file: "retro/trs80nano.sdc"
+GowinSynthesis start
+Running parser ...
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\audio_clock_regeneration_packet.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\audio_info_frame.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\audio_sample_packet.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\auxiliary_video_information_info_frame.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\hdmi.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\packet_assembler.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\packet_picker.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\serializer.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\source_product_description_info_frame.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\tmds_channel.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\hid.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\mcu_spi.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\osd_u8g2.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\sd_card.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\sd_rw.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\sdcmd_ctrl.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\kbd_map.v'
+WARN  (EX2478) : Non-net output port 'ps2_key' cannot be initialized at declaration in SystemVerilog mode("C:\development\TRS80Nano\retro\kbd_map.v":15)
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\pll.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\sd_loader.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\sdram16.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\sysctrl_trs.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\testpat.v'
+WARN  (EX2478) : Non-net output port 'hblank' cannot be initialized at declaration in SystemVerilog mode("C:\development\TRS80Nano\retro\testpat.v":11)
+WARN  (EX2478) : Non-net output port 'vblank' cannot be initialized at declaration in SystemVerilog mode("C:\development\TRS80Nano\retro\testpat.v":11)
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\video_out.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\trs80nano.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\cmd_loader.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\keyboard.sv'
+WARN  (EX2987) : Variable 'old_reset' must explicitly be declared as automatic or static("C:\development\TRS80Nano\rtl\keyboard.sv":84)
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\ym2149.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\z80_regset.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\dpram.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv'
+Undeclared symbol 'step_in', assumed default net type 'wire'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":345)
+Undeclared symbol 'step_out', assumed default net type 'wire'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":346)
+Undeclared symbol 'step_delay_ms', assumed default net type 'wire'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":347)
+WARN  (EX3638) : 'step_in' is already implicitly declared on line 345("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":585)
+WARN  (EX3638) : 'step_out' is already implicitly declared on line 346("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":585)
+WARN  (EX3638) : 'step_delay_ms' is already implicitly declared on line 347("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":599)
+Undeclared symbol 'data_in', assumed default net type 'wire'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":965)
+WARN  (EX3638) : 'data_in' is already implicitly declared on line 965("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":1185)
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\fdc1771\floppy.v'
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\micro_rs232.vhd'
+Analyzing entity 'm_rs232_uart'("C:\development\TRS80Nano\rtl\micro_rs232.vhd":33)
+Analyzing architecture 'behavioral'("C:\development\TRS80Nano\rtl\micro_rs232.vhd":60)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80_Reg.vhd'
+Analyzing entity 't80_reg'("C:\development\TRS80Nano\rtl\T80\T80_Reg.vhd":75)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80_Reg.vhd":98)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80_MCode.vhd'
+Analyzing entity 't80_mcode'("C:\development\TRS80Nano\rtl\T80\T80_MCode.vhd":78)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80_MCode.vhd":150)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80_ALU.vhd'
+Analyzing entity 't80_alu'("C:\development\TRS80Nano\rtl\T80\T80_ALU.vhd":74)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80_ALU.vhd":102)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80.vhd'
+Analyzing entity 't80'("C:\development\TRS80Nano\rtl\T80\T80.vhd":83)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80.vhd":128)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80pa.vhd'
+Analyzing entity 't80pa'("C:\development\TRS80Nano\rtl\T80\T80pa.vhd":60)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80pa.vhd":91)
+ERROR (EX4765) : 't80' is not a component("C:\development\TRS80Nano\rtl\T80\T80pa.vhd":112)
+ERROR (EX4716) : Unit 'rtl' is ignored due to previous errors("C:\development\TRS80Nano\rtl\T80\T80pa.vhd":216)
+VHDL file 'C:\development\TRS80Nano\rtl\T80\T80pa.vhd' is ignored due to errors
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80s.vhd'
+Analyzing entity 't80s'("C:\development\TRS80Nano\rtl\T80\T80s.vhd":73)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80s.vhd":102)
+ERROR (EX4765) : 't80' is not a component("C:\development\TRS80Nano\rtl\T80\T80s.vhd":114)
+ERROR (EX4716) : Unit 'rtl' is ignored due to previous errors("C:\development\TRS80Nano\rtl\T80\T80s.vhd":192)
+VHDL file 'C:\development\TRS80Nano\rtl\T80\T80s.vhd' is ignored due to errors
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\videoctrl.vhd'
+Analyzing entity 'videoctrl'("C:\development\TRS80Nano\rtl\videoctrl.vhd":46)
+Analyzing architecture 'behavioral'("C:\development\TRS80Nano\rtl\videoctrl.vhd":98)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\trs80.vhd'
+Analyzing entity 'trs80'("C:\development\TRS80Nano\rtl\trs80.vhd":47)
+Analyzing architecture 'behavioral'("C:\development\TRS80Nano\rtl\trs80.vhd":138)
+GowinSynthesis finish
+
+    while executing
+"run all"
+    (file "build_retrocade.tcl" line 72)

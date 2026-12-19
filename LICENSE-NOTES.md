@@ -25,3 +25,9 @@ supplies a 12 KB or 14 KB Model I ROM.
 
 The character glyph table inside `rtl/videoctrl.vhd` has no source note. Whether it
 is original or copied from Tandy's character ROM is not yet established.
+
+## Retrocade board layer (retro/)
+
+New files (sdram16.v, video_out.v, sd_loader.v, sysctrl_trs.v, kbd_map.v, testpat.v, pll.v, trs80nano.sv) are GPL-3.0-or-later.
+Copied with their original headers: retro/misc/* (FPGA Companion / MiSTeryNano / NanoApple2 modules) and retro/hdmi/* (HDMI by Sameer Puri, adapted).
+No ROM, DOS image, tape image or character ROM is part of this repository or its releases. The owner supplies the Model I ROM.

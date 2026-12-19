@@ -35,6 +35,8 @@ module tb;
 		@(posedge clk); ba_<=ad_; bd<=d; bwe<=1; @(posedge clk); while (bstall) @(posedge clk); bwe<=0; end endtask
 	task awr(input [16:0] ad_, input [7:0] d); begin
 		@(posedge clk); aa<=ad_; ad<=d; awe<=1; @(posedge clk); while (astall) @(posedge clk); awe<=0; end endtask
+	task awp(input [16:0] ad_, input [7:0] d); begin   // one-clock pulse write
+		@(posedge clk); aa<=ad_; ad<=d; awe<=1; @(posedge clk); awe<=0; @(posedge clk); while (astall) @(posedge clk); end endtask
 	task brd(input [16:0] ad_, input [7:0] exp); begin
 		@(posedge clk); ba_<=ad_; @(posedge clk); while (bstall) @(posedge clk);
 		if (bo!==exp) begin errs=errs+1; $display("B read %h: got %h want %h", ad_, bo, exp); end end endtask
@@ -54,6 +56,9 @@ module tb;
 		// (uninitialised read skipped)
 		for (k=0;k<200;k=k+1) awr(17'h08000+k, k[7:0]);
 		for (k=0;k<200;k=k+1) brd(17'h08000+k, k[7:0]);
+		for (k=0;k<64;k=k+1) awp(17'h0a000+k, 8'h80+k[7:0]);
+		for (k=0;k<64;k=k+1) brd(17'h0a000+k, 8'h80+k[7:0]);
+		awp(17'h0b000, 8'h55); awp(17'h0b000, 8'h55); ard(17'h0b000, 8'h55);
 		$display("errors=%0d", errs); $finish;
 	end
 	initial begin #20000000; $display("TIMEOUT"); $finish; end

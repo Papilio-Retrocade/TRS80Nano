@@ -9,6 +9,9 @@
 // (x_addr,x_din) has been committed).  The CPU is simply not clocked while
 // b_stall is high, so the slow SDRAM looks like single-cycle memory.
 //
+// Port A writes are *pulse* triggered (one clock is enough): the request is latched
+// and committed later.  Port B writes are level based (the CPU holds them).
+//
 // Byte address bits [16:1] select the 16 bit word, bit 0 the byte lane.
 // One bank, row = word[15:9], column = word[8:0]. 128 KB used.
 //
@@ -61,16 +64,19 @@ assign sd_dq = dq_oe ? dq_out : 16'hzzzz;
 // ------------------------------------------------------------------
 reg [16:0] a_rd_addr, b_rd_addr;
 reg        a_rd_valid, b_rd_valid;
-reg        a_wv, b_wv;                 // last committed write info valid
-reg [16:0] a_waddr, b_waddr;
-reg [7:0]  a_wdata, b_wdata;
+reg        b_wv;                       // last committed port B write info valid
+reg [16:0] b_waddr;
+reg [7:0]  b_wdata;
+reg        a_pend, a_we_d;             // port A latched write request
+reg [16:0] a_paddr, a_acc_addr;
+reg [7:0]  a_pdata, a_acc_data;
 
-wire a_need_wr = a_we && !(a_wv && a_waddr == a_addr && a_wdata == a_din);
+wire a_need_wr = a_pend;
 wire b_need_wr = b_we && !(b_wv && b_waddr == b_addr && b_wdata == b_din);
-wire a_need_rd = !a_need_wr && !(a_rd_valid && a_rd_addr == a_addr);
+wire a_need_rd = !a_pend && !(a_rd_valid && a_rd_addr == a_addr);
 wire b_need_rd = !b_need_wr && !(b_rd_valid && b_rd_addr == b_addr);
 
-assign a_stall = !ready || a_need_wr || a_need_rd;
+assign a_stall = !ready || a_pend || a_need_rd;
 assign b_stall = !ready || b_need_wr || b_need_rd;
 
 // ------------------------------------------------------------------
@@ -104,13 +110,18 @@ always @(posedge clk) begin
 
 	if (!rst_n) begin
 		state <= S_RESET; ready <= 1'b0; cnt <= 0; step <= 0;
-		a_rd_valid <= 0; b_rd_valid <= 0; a_wv <= 0; b_wv <= 0;
+		a_rd_valid <= 0; b_rd_valid <= 0; a_pend <= 0; a_we_d <= 0; b_wv <= 0;
 		refresh_due <= 1'b0; refcnt <= 0;
 		a_dout <= 8'h00; b_dout <= 8'h00;
 	end else begin
-		// a port that stops writing forgets its last write
-		if (!a_we) a_wv <= 1'b0;
+		// port B forgets its last write when it stops writing
 		if (!b_we) b_wv <= 1'b0;
+		// port A: latch a new write (a held request is only taken once)
+		a_we_d <= a_we;
+		if (a_we && !a_pend && !(a_we_d && a_acc_addr == a_addr && a_acc_data == a_din)) begin
+			a_pend <= 1'b1; a_paddr <= a_addr; a_pdata <= a_din;
+			a_acc_addr <= a_addr; a_acc_data <= a_din;
+		end
 
 		case (state)
 		S_RESET: begin cnt <= 16'd4400; state <= S_WAIT; end   // > 100 us
@@ -136,7 +147,7 @@ always @(posedge clk) begin
 			end else if (b_need_wr) begin
 				op_port <= 1; op_write <= 1; op_addr <= b_addr; op_din <= b_din; state <= S_OP;
 			end else if (a_need_wr) begin
-				op_port <= 0; op_write <= 1; op_addr <= a_addr; op_din <= a_din; state <= S_OP;
+				op_port <= 0; op_write <= 1; op_addr <= a_paddr; op_din <= a_pdata; state <= S_OP;
 			end else if (b_need_rd) begin
 				op_port <= 1; op_write <= 0; op_addr <= b_addr; state <= S_OP;
 			end else if (a_need_rd) begin
@@ -167,7 +178,7 @@ always @(posedge clk) begin
 				end else begin
 					if (op_port) begin b_wv <= 1'b1; b_waddr <= op_addr; b_wdata <= op_din;
 					                   b_rd_addr <= op_addr; b_rd_valid <= 1'b1; b_dout <= op_din; end
-					else         begin a_wv <= 1'b1; a_waddr <= op_addr; a_wdata <= op_din;
+					else         begin a_pend <= 1'b0;
 					                   a_rd_addr <= op_addr; a_rd_valid <= 1'b1; a_dout <= op_din; end
 					// write-through into either port's cached byte
 					if (a_rd_valid && a_rd_addr == op_addr) a_dout <= op_din;
