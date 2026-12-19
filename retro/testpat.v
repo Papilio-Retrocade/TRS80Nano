@@ -1,6 +1,6 @@
 //
 // testpat.v - stand-alone test picture in the TRS-80's own video timing
-//   672 clocks x 264 lines at ce_pix, 384 x 192 active: colour bars, grey ramp,
+//   673 clocks x 260 lines + 7930 clk pad at ce_pix, 384 x 192 active: colour bars, grey ramp,
 //   a 1 pixel frame and a pixel-exact checker strip.  Used to check the HDMI path
 //   (centering, line doubling, OSD) before any ROM exists.
 //
@@ -11,18 +11,21 @@ module testpat (
 	output reg        hblank = 1'b1, vblank = 1'b1
 );
 	reg [1:0] div = 2'd0;
+	reg [12:0] pad = 13'd0;
 	reg [9:0] hc = 10'd0;
 	reg [8:0] vc = 9'd0;
-	assign ce_pix = (div == 2'd3);
+	assign ce_pix = (div == 2'd3) && (pad == 13'd0);
 
 	localparam H0 = 10'd100, W = 10'd384, V0 = 9'd36, HGT = 9'd192;
 
 	always @(posedge clk) begin
-		div <= div + 2'd1;
+		if (pad != 13'd0) pad <= pad - 13'd1;
+		else div <= div + 2'd1;
 		if (ce_pix) begin
-			if (hc == 10'd671) begin
+			if (hc == 10'd672) begin
 				hc <= 10'd0;
-				vc <= (vc == 9'd263) ? 9'd0 : vc + 9'd1;
+				if (vc == 9'd259) begin vc <= 9'd0; pad <= 13'd7930; end
+				else vc <= vc + 9'd1;
 			end else hc <= hc + 10'd1;
 		end
 	end

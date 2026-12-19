@@ -21,15 +21,15 @@ endmodule
 
 module tb;
 	reg clk_sys=0, clk_pix=0, clk5=0, rst_n=0;
-	always #11.77 clk_sys=~clk_sys;      // 42.43 MHz
-	always #18.518 clk_pix=~clk_pix;     // 27 MHz
+	always #11.7848 clk_sys=~clk_sys;      // 42.43 MHz
+	always #18.5185 clk_pix=~clk_pix;     // 27 MHz
 	// source timing: 672 x 264 per line 4 sys clocks per pixel (10.6 MHz). Active 384 x 192 at (x 100.., line 40..)
-	reg [1:0] div=0; wire ce = (div==2'd3); reg [9:0] hx=0; reg [8:0] vy=0;
+	reg [1:0] div=0; reg [12:0] pad=0; wire ce = (div==2'd3) && pad==0; reg [9:0] hx=0; reg [8:0] vy=0;
 	reg hb=1, vb=1; reg [5:0] r=0;
 	always @(posedge clk_sys) begin
-		div<=div+1;
-		if (div==3) begin
-			if (hx==671) begin hx<=0; vy<= (vy==263)?0:vy+1; end else hx<=hx+1;
+		if (pad!=0) pad<=pad-1; else div<=div+1;
+		if (ce) begin
+			if (hx==672) begin hx<=0; if (vy==259) begin vy<=0; pad<=7930; end else vy<=vy+1; end else hx<=hx+1;
 		end
 	end
 	// recompute properly in combinational style
@@ -41,10 +41,19 @@ module tb;
 		.mcu_start(1'b0),.mcu_osd_strobe(1'b0),.mcu_data(8'h0),.osd_status(),.audio(16'h0),.scanlines(2'd0),
 		.tmds_clk_n(),.tmds_clk_p(),.tmds_d_n(),.tmds_d_p());
 	integer f, errs, n;
+	integer last=0, cnt=0, k; reg rs_d=0;
+	always @(posedge clk_pix) begin
+		rs_d <= dut.sync_req && dut.eol;
+		if (dut.sync_req && dut.eol) begin
+			k = $time/1000 - last; last = $time/1000;
+			cnt = cnt+1;
+			$display("restart %0d interval %0d ns locked=%0d", cnt, k, dut.locked);
+		end
+	end
 	reg [23:0] v; integer y, x, srow, exp_r;
 	initial begin
 		#200 rst_n=1;
-		#(16800000*4);  // 4 frames
+		#(16900000*12);
 		errs=0; n=0;
 		// output geometry: 192 lines*2 = 384, top margin (480-384)/2 = 48; width 384 -> left margin 168
 		for (y=0;y<480;y=y+1) for (x=0;x<720;x=x+1) begin

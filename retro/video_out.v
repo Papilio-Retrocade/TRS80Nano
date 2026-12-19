@@ -109,6 +109,7 @@ always @(posedge clk_pix) ev_sync <= {ev_sync[1:0], ev_tgl};
 wire ev_edge = ev_sync[2] ^ ev_sync[1];
 
 reg        sync_req;
+reg        locked, relock;
 reg [10:0] rW;
 reg [8:0]  rH;
 reg [10:0] idle;                      // lines since the last restart
@@ -119,18 +120,33 @@ wire        hs_n, vs_n;
 
 wire eol = (cx == 11'd857);
 
+// The source frame is exactly NLINES HDMI lines long (673 x 260 pixel clocks
+// of clk_sys/4 plus a pad, videoctrl.vhd, against a 27 MHz pixel clock, both
+// from the same crystal), so
+// once the first source frame has set the phase the HDMI frame free-runs at a
+// constant NLINES lines.  A source event that lands far from the expected
+// place (mode change, core restart) just re-locks.  Restarting every frame
+// from the source event made the frame length jump by a line now and then.
+localparam [10:0] NLINES = 11'd525;
+wire signed [11:0] dpos = (idle >= 11'd262) ? ($signed({1'b0, idle}) - 12'sd525) : $signed({1'b0, idle});
+wire ev_far = (dpos > 12'sd2) || (dpos < -12'sd2);
+
 always @(posedge clk_pix) begin
 	if (!rst_n) begin
 		sync_req <= 1'b0; idle <= 11'd0; rW <= 11'd0; rH <= 9'd0;
+		locked <= 1'b0; relock <= 1'b0;
 	end else begin
-		if (ev_edge) sync_req <= 1'b1;
+		if (ev_edge && (!locked || ev_far)) begin sync_req <= 1'b1; relock <= 1'b1; end
 		if (eol) begin
 			if (sync_req) begin
 				sync_req <= 1'b0; idle <= 11'd0;
 				rW <= w_len; rH <= h_len;
+				if (relock) begin locked <= 1'b1; relock <= 1'b0; end
 			end else begin
 				idle <= idle + 11'd1;
-				if (idle == 11'd700) sync_req <= 1'b1;   // no source: free-run
+				if (locked) begin
+					if (idle == NLINES - 11'd2) sync_req <= 1'b1;   // constant length frame
+				end else if (idle == 11'd700) sync_req <= 1'b1;     // no source: free-run
 			end
 		end
 	end
