@@ -41,3 +41,4 @@ qar_info.json
 *.swp
 *.vvp
 impl/
+logs/*.png
