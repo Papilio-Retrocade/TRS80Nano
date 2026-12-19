@@ -106,7 +106,7 @@ kbd_map kbd_map_i (.clk(clk_sys), .usb_kbd(usb_kbd), .kbd_strobe(kbd_strobe), .p
 // SD card: disks 0-3 for the FDC, sources 4/5/6 for the loader
 // ------------------------------------------------------------------
 wire [31:0] fdc_lba;
-wire [3:0]  fdc_rd, fdc_wr;
+wire [3:0]  fdc_rd, fdc_wr;   // drive 3 has no image: only bits 2:0 reach the SD card
 wire [7:0]  fdc_wr_data, sd_rd_data;
 wire [8:0]  sd_byte_index;
 wire        sd_rd_byte_strobe, sd_busy, sd_done, sdc_iack;
@@ -118,10 +118,11 @@ wire [31:0] ld_lba;
 
 assign sdc_iack = int_ack[3];
 
-wire ld_sel     = (|ld_rd) || (sd_busy && sd_rsrc[2]);
-wire fdc_busy   = sd_busy && !sd_rsrc[2];
-wire ld_busy    = sd_busy &&  sd_rsrc[2];
-wire ld_done    = sd_done &&  sd_rsrc[2];
+wire rsrc_ld    = (sd_rsrc >= 3'd3);                       // sources 3..5 belong to the loader
+wire ld_sel     = (|ld_rd) || (sd_busy && rsrc_ld);
+wire fdc_busy   = sd_busy && !rsrc_ld;
+wire ld_busy    = sd_busy &&  rsrc_ld;
+wire ld_done    = sd_done &&  rsrc_ld;
 
 sd_card #(.CLK_DIV(3'd0)) sd_card_i (
 	.rstn(por_n), .clk(clk_sys),
@@ -129,7 +130,7 @@ sd_card #(.CLK_DIV(3'd0)) sd_card_i (
 	.data_strobe(mcu_sdc_strobe), .data_start(mcu_start), .data_in(mcu_data_out), .data_out(sdc_data_out),
 	.irq(sdc_int), .iack(sdc_iack),
 	.image_size(sd_img_size), .image_mounted(sd_img_mounted),
-	.rstart({1'b0, ld_rd, fdc_rd}), .wstart({4'b0000, fdc_wr}),
+	.rstart({2'b00, ld_rd, fdc_rd[2:0]}), .wstart({5'b00000, fdc_wr[2:0]}),
 	.rsector(ld_sel ? ld_lba : fdc_lba), .rsrc(sd_rsrc),
 	.rbusy(sd_busy), .rdone(sd_done),
 	.inbyte(fdc_wr_data),
@@ -147,8 +148,8 @@ sd_loader sd_loader_i (
 	.sd_lba(ld_lba), .sd_rd(ld_rd),
 	.sd_busy(ld_busy), .sd_done(ld_done),
 	.sd_byte_index(sd_byte_index), .sd_rd_data(sd_rd_data),
-	.sd_rd_byte_strobe(sd_rd_byte_strobe && sd_rsrc[2]),
-	.img_mounted(sd_img_mounted[6:4]), .img_size(sd_img_size[31:0]),
+	.sd_rd_byte_strobe(sd_rd_byte_strobe && rsrc_ld),
+	.img_mounted(sd_img_mounted[5:3]), .img_size(sd_img_size[31:0]),
 	.ioctl_download(ioctl_download), .ioctl_index(ioctl_index), .ioctl_addr(ioctl_addr),
 	.ioctl_data(ioctl_data), .ioctl_wr(ioctl_wr), .ioctl_wait(ioctl_wait),
 	.busy(ld_idle_busy), .rom_loaded(rom_loaded)
@@ -175,7 +176,9 @@ sdram16 sdram_i (
 // ------------------------------------------------------------------
 wire rom_download = ioctl_download && (ioctl_index == 16'd0);
 wire rom_ok       = rom_loaded;                                    // flash boot adds to this later
-wire core_reset   = !por_n || !sdram_ready || !rom_ok || rom_download || system_reset[0];
+wire core_reset_c = !por_n || !sdram_ready || !rom_ok || rom_download || system_reset[0];
+reg  core_reset   = 1'b1;
+always @(posedge clk_sys) core_reset <= core_reset_c;   // registered: keeps the SDRAM ready flag out of the CPU paths
 wire erase_mem    = system_reset[1];
 
 // loader data path (as in the MiSTer top): CMD/BAS go through cmd_loader, ROM and CAS straight to memory
@@ -232,10 +235,10 @@ trs80 trs80_i (
 	.exec_stack(exec_stack),
 	.debug_select_line(1'b0), .dbg_max_addr(dbg_max), .dbg_min_addr(dbg_min),
 
-	.img_mounted(sd_img_mounted[3:0]), .img_readonly({4{system_protect}}), .img_size(sd_img_size[31:0]),
+	.img_mounted({1'b0, sd_img_mounted[2:0]}), .img_readonly({4{system_protect}}), .img_size(sd_img_size[31:0]),
 	.sd_lba(fdc_lba), .sd_rd(fdc_rd), .sd_wr(fdc_wr),
 	.sd_ack(fdc_busy), .sd_buff_addr(sd_byte_index), .sd_buff_dout(sd_rd_data),
-	.sd_buff_din(fdc_wr_data), .sd_dout_strobe(sd_rd_byte_strobe && !sd_rsrc[2]),
+	.sd_buff_din(fdc_wr_data), .sd_dout_strobe(sd_rd_byte_strobe && !rsrc_ld),
 
 	.UART_TXD(), .UART_RXD(1'b1), .UART_RTS(), .UART_CTS(1'b0), .UART_DTR(), .UART_DSR(1'b0),
 	.uart_mode(8'd0), .uart_speed(32'd9600),

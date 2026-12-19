@@ -407,6 +407,8 @@ signal DIR : std_logic_vector(211 downto 0) := (others => '0'); -- IFF2, IFF1, I
 --signal REG : std_logic_vector(211 downto 0) := (others => '0'); -- IFF2, IFF1, IM, IY, HL', DE', BC', IX, HL, DE, BC, PC, SP, R, I, F', A', F, A
 signal DIRZ80, SS_DIR : std_logic_vector(211 downto 0);
 -- Gated CPU clock
+signal gclk_pend : std_logic := '0';
+signal gclk_hold : std_logic;
 signal GCLK : std_logic; -- Pause CPU when loading CMD files (prevent crash)
 
 -- Disk controller signals
@@ -500,7 +502,15 @@ ss_DIRSet <= '0'; SS_DIR <= (others=>'0'); widemode_s <= '0'; widemode_r <= '0';
 
 -- block the Z80 cpu whenever we download something, execute a forced jump 0, or read memory for a save_state !! MAKE SURE TO DO IT IN (cpu)M1 STATE !!
 --GCLK <= '0' when ss_sel = '1' or (loader_download='1' and execute_enable='0') else cpuClk; -- note : we don't need cpu enabled for register load to work properly.
-GCLK <= '0' when ss_sel='1' or loader_download='1' or mem_b_stall='1' else cpuClk;
+-- A CPU clock pulse that meets a stalled SDRAM access is held pending and fires as soon as the
+-- stall clears, instead of being lost until the next pulse.
+gclk_hold <= '1' when ss_sel='1' or loader_download='1' or mem_b_stall='1' else '0';
+GCLK <= (cpuClk or gclk_pend) and not gclk_hold;
+process(clk42m) begin
+	if rising_edge(clk42m) then
+		gclk_pend <= (cpuClk or gclk_pend) and gclk_hold;
+	end if;
+end process;
 DIRZ80 <= DIR when ss_sel = '0' else SS_DIR ;
 DIRSetZ80 <= DIRSet when ss_sel = '0' else ss_DIRSet ;
 cpum1_out <= cpum1 ;

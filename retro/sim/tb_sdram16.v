@@ -32,13 +32,13 @@ module tb;
 	sdrammodel m(.clk(~clk),.cs_n(cs),.ras_n(ras),.cas_n(cas),.we_n(we),.ba(sba),.a(sa),.dqm(sdqm),.dq(sdq));
 	integer errs=0;
 	task bwr(input [16:0] ad_, input [7:0] d); begin
-		@(posedge clk); ba_<=ad_; bd<=d; bwe<=1; @(posedge clk); while (bstall) @(posedge clk); bwe<=0; end endtask
+		@(posedge clk); ba_<=ad_; bd<=d; bwe<=1; repeat(3) @(posedge clk); while (bstall) @(posedge clk); bwe<=0; end endtask
 	task awr(input [16:0] ad_, input [7:0] d); begin
 		@(posedge clk); aa<=ad_; ad<=d; awe<=1; @(posedge clk); while (astall) @(posedge clk); awe<=0; end endtask
 	task awp(input [16:0] ad_, input [7:0] d); begin   // one-clock pulse write
 		@(posedge clk); aa<=ad_; ad<=d; awe<=1; @(posedge clk); awe<=0; @(posedge clk); while (astall) @(posedge clk); end endtask
 	task brd(input [16:0] ad_, input [7:0] exp); begin
-		@(posedge clk); ba_<=ad_; @(posedge clk); while (bstall) @(posedge clk);
+		@(posedge clk); ba_<=ad_; repeat(3) @(posedge clk); while (bstall) @(posedge clk);
 		if (bo!==exp) begin errs=errs+1; $display("B read %h: got %h want %h", ad_, bo, exp); end end endtask
 	task ard(input [16:0] ad_, input [7:0] exp); begin
 		@(posedge clk); aa<=ad_; @(posedge clk); while (astall) @(posedge clk);

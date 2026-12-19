@@ -77,7 +77,11 @@ wire a_need_rd = !a_pend && !(a_rd_valid && a_rd_addr == a_addr);
 wire b_need_rd = !b_need_wr && !(b_rd_valid && b_rd_addr == b_addr);
 
 assign a_stall = !ready || a_pend || a_need_rd;
-assign b_stall = !ready || b_need_wr || b_need_rd;
+// port B is the CPU: it samples the stall only at its clock-enable pulse (8+ clocks apart at
+// 1x..3x), so the stall can be registered to keep the address compare out of the CPU enable path.
+reg b_stall_r = 1'b1;
+always @(posedge clk) b_stall_r <= !ready || b_need_wr || b_need_rd;
+assign b_stall = b_stall_r;
 
 // ------------------------------------------------------------------
 // main state machine

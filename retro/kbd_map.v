@@ -57,8 +57,11 @@ endfunction
 
 wire [7:0] code = map(usb_kbd[6:0]);
 
+// hid.v toggles kbd_strobe for every key event (it is not a pulse): act on each edge
+reg strobe_d = 1'b0;
 always @(posedge clk) begin
-	if (kbd_strobe && code != 8'h00)
+	strobe_d <= kbd_strobe;
+	if (kbd_strobe != strobe_d && code != 8'h00)
 		ps2_key <= { ~ps2_key[10], ~usb_kbd[7], 1'b0, code };
 end
 
