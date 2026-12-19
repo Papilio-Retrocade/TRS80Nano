@@ -50,13 +50,9 @@ Port (
 
 	clk42m     : in  STD_LOGIC;
 	cpum1_out  : out STD_LOGIC;
-	omikron	  : in  std_logic;
-	omkr_addr  : out std_logic_vector(13 downto 0) ;
-	omkr_data  : in  std_logic_vector(7 downto 0) ;
 --	omkr_out   : out std_logic_vector(7 downto 0) ;
 --	omkr_wr	  : out STD_LOGIC;
 --	omkr_write : in  STD_LOGIC;
-	reset_mapper: in  std_logic;
 	
 	RGB        : out STD_LOGIC_VECTOR (23 downto 0);
 	HSYNC      : out STD_LOGIC;
@@ -64,7 +60,6 @@ Port (
 	hblank     : out STD_LOGIC;
 	vblank     : out STD_LOGIC;
 	ce_pix     : out STD_LOGIC;
-	skin		  : in STD_LOGIC;
 
 	LED        : out STD_LOGIC;
 
@@ -125,22 +120,18 @@ Port (
 	uart_mode	   :in std_logic_vector(7 downto 0);
 	uart_speed	   :in std_logic_vector(31 downto 0);
 	
-	-- interface to DDR3 for savestates
-	-- DDRAM_CLK       :out  std_logic; == clk_sys == clk42m
-	DDRAM_BUSY      :in  std_logic;
-	DDRAM_BURSTCNT  :out  std_logic_vector(7 downto 0);
-	DDRAM_ADDR      :out  std_logic_vector(28 downto 0);
-	DDRAM_DOUT      :in  std_logic_vector(63 downto 0);
-	DDRAM_DOUT_READY :in  std_logic;
-	DDRAM_RD        :out  std_logic;
-	DDRAM_DIN       :out  std_logic_vector(63 downto 0);
-	DDRAM_BE        :out  std_logic_vector(7 downto 0);
-	DDRAM_WE        :out  std_logic ;
-	
-	-- save/load states
-	load_state      : in  STD_LOGIC ;
-	save_state      : in  STD_LOGIC ;
-	ss_slot			 : in  std_logic_vector(1 downto 0)
+	-- external memory (SDRAM), byte wide. Bit 16 = cassette buffer area.
+	-- A: loader / cassette read-back.  B: CPU.  *_stall = access not yet settled.
+	mem_a_addr  : out std_logic_vector(16 downto 0);
+	mem_a_we    : out std_logic;
+	mem_a_din   : out std_logic_vector(7 downto 0);
+	mem_a_dout  : in  std_logic_vector(7 downto 0);
+	mem_a_stall : in  std_logic;
+	mem_b_addr  : out std_logic_vector(16 downto 0);
+	mem_b_we    : out std_logic;
+	mem_b_din   : out std_logic_vector(7 downto 0);
+	mem_b_dout  : in  std_logic_vector(7 downto 0);
+	mem_b_stall : in  std_logic
 );
 end trs80;
 
@@ -325,29 +316,7 @@ port (
 );
 end component ;
 
-component ddram is
-port (
-	DDRAM_CLK : in std_logic ;
-	DDRAM_BUSY : in std_logic ;
-	DDRAM_BURSTCNT : out std_logic_vector(7 downto 0) ;
-	DDRAM_ADDR : out std_logic_vector(28 downto 0) ;
-	DDRAM_DOUT : in std_logic_vector(63 downto 0) ;
-	DDRAM_DOUT_READY : in std_logic ;
-	DDRAM_RD : out std_logic ;
-	DDRAM_DIN : out std_logic_vector(63 downto 0) ;
-	DDRAM_BE : out std_logic_vector(7 downto 0) ;
-	DDRAM_WE : out std_logic ;
-	
-	-- save state
-	ch1_addr : in std_logic_vector(27 downto 1) ;
-	ch1_dout : out std_logic_vector(63 downto 0) ;
-	ch1_din : in std_logic_vector(63 downto 0) ;
-	ch1_req : in std_logic ;
-	ch1_rnw : in std_logic ;
-	ch1_be : in std_logic_vector(7 downto 0) ;
-	ch1_ready : out std_logic 
-);
-end component ;
+
 
 signal ch_a  : std_logic_vector(7 downto 0);
 signal ch_b  : std_logic_vector(7 downto 0);
@@ -492,6 +461,9 @@ signal rs232_out : std_logic_vector(7 downto 0);
 signal uart_debug : std_logic_vector(15 downto 0);
 
 -- Save state
+signal omikron, skin, reset_mapper : std_logic;
+signal omkr_addr : std_logic_vector(13 downto 0);
+signal omkr_data : std_logic_vector(7 downto 0);
 signal ss_state : std_logic_vector(7 downto 0);
 signal ss_sel : std_logic ;
 signal ss_video_wr : std_logic ;
@@ -522,9 +494,13 @@ signal omkr_d : std_logic_vector(7 downto 0) ;
 
 begin
 
+omikron <= '0'; skin <= '0'; reset_mapper <= reset; omkr_data <= x"00";
+ss_sel <= '0'; ss_video_wr <= '0'; ss_dout <= x"00"; ss_ram_addr <= x"0000"; ss_ram_wr <= '0';
+ss_DIRSet <= '0'; SS_DIR <= (others=>'0'); widemode_s <= '0'; widemode_r <= '0';
+
 -- block the Z80 cpu whenever we download something, execute a forced jump 0, or read memory for a save_state !! MAKE SURE TO DO IT IN (cpu)M1 STATE !!
 --GCLK <= '0' when ss_sel = '1' or (loader_download='1' and execute_enable='0') else cpuClk; -- note : we don't need cpu enabled for register load to work properly.
-GCLK <= '0' when ss_sel='1' or loader_download='1' else cpuClk;
+GCLK <= '0' when ss_sel='1' or loader_download='1' or mem_b_stall='1' else cpuClk;
 DIRZ80 <= DIR when ss_sel = '0' else SS_DIR ;
 DIRSetZ80 <= DIRSet when ss_sel = '0' else ss_DIRSet ;
 cpum1_out <= cpum1 ;
@@ -1165,27 +1141,8 @@ RGB <=
 	ht_rgb_amber(17 downto 12) & ht_rgb_amber(17 downto 16) & ht_rgb_amber(11 downto 6) & ht_rgb_amber(11 downto 10) & ht_rgb_amber(5 downto 0) & ht_rgb_amber(5 downto 4) when disp_color = "10" else
 	"111110111111101111111011";
 
-main_mem : dpram
-generic map (
-	DATA => 8,
-	ADDR => 17
-)
-port map
-(
-	-- Port A - used for system data load, cassette data load, and cassette readback - which won't normally happen simultaneously
-	a_clk  => dn_clk,
-	a_wr   => dn_wr,
-	a_addr => ram_a_addr,
-	a_din  => dn_data,
-	a_dout => ram_a_dout,
-
-	-- Port B - used for CPU access
-	b_clk  => clk42m,
-	b_wr   => ram_b_wr,
-	b_addr => ram_b_addr,
-	b_din  => ram_b_din,
-	b_dout => ram_b_dout
-);
+mem_a_addr <= ram_a_addr; mem_a_we <= dn_wr; mem_a_din <= dn_data; ram_a_dout <= mem_a_dout;
+mem_b_addr <= ram_b_addr; mem_b_we <= ram_b_wr; mem_b_din <= ram_b_din; ram_b_dout <= mem_b_dout;
 
 ram_a_addr <= dn_addr(16 downto 0) when dn_wr='1' or dn_rd='1' else io_ram_addr(16 downto 0);
 ram_b_addr <= ('0' & ss_ram_addr) when ss_sel='1' else io_ram_addr(16 downto 0) when iorrd='1' else ('0' & cpua);
@@ -1344,291 +1301,6 @@ port map
 	
 	uart_debug => uart_debug
 ) ;
-
--- DDRAM for the savestates
-
-ddram_ss : ddram
-port map 
-(
-	DDRAM_CLK => clk42m,
-	DDRAM_BUSY =>  DDRAM_BUSY,
-	DDRAM_BURSTCNT  => DDRAM_BURSTCNT,
-	DDRAM_ADDR =>DDRAM_ADDR,
-	DDRAM_DOUT =>  DDRAM_DOUT,	
-	DDRAM_DOUT_READY =>  DDRAM_DOUT_READY,
-	DDRAM_RD =>  DDRAM_RD,
-	DDRAM_DIN  => DDRAM_DIN,
-	DDRAM_BE =>  DDRAM_BE,
-	DDRAM_WE =>  DDRAM_WE,
-	
-	-- save state
-	ch1_addr => ss_dd_addr,
-	ch1_dout => ss_dd_dout, 
-	ch1_din => ss_dd_din, 
-	ch1_req => ss_dd_req,  
-	ch1_rnw => ss_dd_rnw ,
-	ch1_be =>  ss_dd_be,
-	ch1_ready =>  ss_dd_ready 
-) ;
-
--- savestates process
-
-process(clk42m, reset)
-begin
-	if (reset='1') then
-	   ss_DIRSet <= '0' ;
-		ss_video_wr <= '0' ;
-		ss_dd_addr <= x"e00000" & "000" ;
-		ss_state <= x"00" ; -- IDLE
-		ss_dd_req <= '0' ;
-		ss_dd_rnw <= '0' ;
-		ss_dd_be <= x"FF" ;		
-		ss_ram_addr <= x"0000" ;
-		ss_sel <= '0' ;
-		widemode_r <= '0' ; 
-		widemode_s <= '0' ;
---		ss_debug_ctr <= x"0000" ;
-	elsif rising_edge(clk42m) then 
-		if save_state = '1' and (ss_state = x"00" or ss_state = x"70" or ss_state = x"25") then ss_state <= x"01" ; end if ;		
-		if load_state = '1' and (ss_state = x"00" or ss_state = x"70" or ss_state = x"25") then ss_state <= x"40" ; end if ;
-
-		ss_dd_req <= '0' ;
-			case ss_state is
-			   when x"01" =>  -- SAVE SCREEN @x3C00 len x400
-						if (cpum1 = '0') then  -- wait for state M1 before halting the cpu. 
-							ss_dd_req <= '0' ;
-							ss_sel <='1' ; -- block CPU
-							ss_state <= x"30" ; -- go save the Z80 REGS and come back to state 02
-							ss_ram_addr <= x"3C00" ; -- save video memory
-						end if ;
-				when x"02" => ss_state <= x"03" ; ss_ram_addr<=ss_ram_addr+1 ; 
- 				when x"03" => ss_dd_din(7 downto 0) <= vramdo ; ss_state <= x"04" ; ss_ram_addr<=ss_ram_addr+1 ; ss_dd_req <= '0' ;
-				when x"04" => ss_dd_din(15 downto 8) <= vramdo ; ss_state <= x"05" ; ss_ram_addr<=ss_ram_addr+1 ;
-				when x"05" => ss_dd_din(23 downto 16) <= vramdo ; ss_state <= x"06" ; ss_ram_addr<=ss_ram_addr+1 ;
-				when x"06" => ss_dd_din(31 downto 24) <= vramdo ; ss_state <= x"07" ; ss_ram_addr<=ss_ram_addr+1 ;
-				when x"07" => ss_dd_din(39 downto 32) <= vramdo ; ss_state <= x"08" ; ss_ram_addr<=ss_ram_addr+1 ;
-				when x"08" => ss_dd_din(47 downto 40) <= vramdo ; ss_state <= x"09" ; ss_ram_addr<=ss_ram_addr+1 ;
-				when x"09" => ss_dd_din(55 downto 48) <= vramdo ; ss_state <= x"0a" ; ss_ram_addr<=ss_ram_addr+1 ;
-				when x"0a" => ss_dd_din(63 downto 56) <= vramdo ;
-						ss_dd_be <= x"ff" ; 
-						ss_dd_rnw <= '0' ;  -- write din to DDRAM
-						ss_dd_req <= '1' ;		
-						ss_dd_addr(23 downto 3) <= ss_dd_addr(23 downto 3) + 1  ; -- next addr is 8 bytes farther but no bit 0 so, +4
-						ss_ram_addr <= ss_ram_addr + 1 ; 
-						if (ss_ram_addr = x"4000") then
-							ss_state <= x"10" ; else 
-							ss_state <= x"03" ; 
-						end if ;
-		--		
-		-- -- SAVE MAIN MEMORY  @x4000 len xC000 
-		--
-				when x"10" => ss_dd_din(7 downto 0) <= ram_b_dout ; ss_state <= x"11" ; ss_ram_addr<=ss_ram_addr+1 ; ss_dd_req <= '0' ;
-				when x"11" => ss_dd_din(15 downto 8) <= ram_b_dout ; ss_state <= x"12" ; ss_ram_addr<=ss_ram_addr+1 ; 
-				when x"12" => ss_dd_din(23 downto 16) <= ram_b_dout ; ss_state <= x"13" ; ss_ram_addr<=ss_ram_addr+1 ; 
-				when x"13" => ss_dd_din(31 downto 24) <= ram_b_dout ; ss_state <= x"14" ; ss_ram_addr<=ss_ram_addr+1 ; 
-				when x"14" => ss_dd_din(39 downto 32) <= ram_b_dout ; ss_state <= x"15" ; ss_ram_addr<=ss_ram_addr+1 ; 
-				when x"15" => ss_dd_din(47 downto 40) <= ram_b_dout ; ss_state <= x"16" ; ss_ram_addr<=ss_ram_addr+1 ; 
-				when x"16" => ss_dd_din(55 downto 48) <= ram_b_dout ; ss_state <= x"17" ; ss_ram_addr<=ss_ram_addr+1 ; 
-				when x"17" => ss_dd_din(63 downto 56) <= ram_b_dout ;
-						ss_dd_be <= x"ff" ; 
-						ss_dd_rnw <= '0' ;  -- write din to DDRAM
-						ss_dd_req <= '1' ;
-								
-						ss_dd_addr(23 downto 3) <= ss_dd_addr(23 downto 3) + 1  ;-- next addr is 8 bytes farther but no bit 0 so, +4
-						ss_ram_addr <= ss_ram_addr + 1 ; 
-						if (ss_ram_addr = x"0000") then
-							ss_state <= x"20" ; else 
-							ss_state <= x"10" ; 
-						end if ;				
-				when x"20"=> if (DDRAM_BUSY='0') then 
-							ss_dd_req <= '0' ;
-							ss_state <= x"21" ;
-						end if;
-				when x"21"=> if (DDRAM_BUSY='0') then 
-						ss_dd_addr <= x"e0" & "00" & ss_slot & x"000" & "000"  ;
-						ss_dd_rnw <= '1' ;
-						ss_dd_req <= '1' ;
-						ss_state <= x"22" ;
-					end if ;
-				when x"22" => if (ss_dd_ready = '1') then -- wait for DDRAM read to complete
-							ss_state <= x"23" ;
-							ss_dd_din(63 downto 32) <= x"0000310a" ;
-							ss_dd_din(31 downto 0) <= ss_dd_dout(31 downto 0) + 1 ;
-						end if ;		
-						ss_dd_req <= '0' ;
-				
-				when x"23"=> 
-					if (DDRAM_BUSY='0') then
-						ss_dd_be <= x"ff" ; 
-						ss_dd_rnw <= '0' ;
-						ss_dd_req <= '1' ;
-						ss_state <= x"24" ;
-					end if ;
-				when x"24"=> 
-					if (DDRAM_BUSY='0') then
-					  ss_state <= x"25" ;
-					end if;
-					ss_dd_req <= '0' ;
-				--	
-				-- Save Z80 state
-				--	
-				when x"30" =>
-						ss_dd_din(63 downto 0) <= REG(63 downto 0) ;
-						ss_dd_be <= x"ff" ; 
-						ss_dd_rnw <= '0' ;  -- write din to DDRAM
-						ss_dd_req <= '1' ;
-						ss_dd_addr <= x"e0" & "00" & ss_slot & x"001" & "000" ; -- 3e0X:0010
-						ss_state <= x"31" ; 
-				when x"31" =>
-						ss_dd_din(63 downto 0) <= REG(127 downto 64) ;
-						ss_dd_be <= x"ff" ; 
-						ss_dd_rnw <= '0' ;  -- write din to DDRAM
-						ss_dd_req <= '1' ;
-						ss_dd_addr(3) <= '1' ; -- 3e0X:0018
-						ss_state <= x"32" ; 
-				when x"32" =>
-						ss_dd_din(63 downto 0) <= REG(191 downto 128) ;
-						ss_dd_be <= x"ff" ; 
-						ss_dd_rnw <= '0' ;  -- write din to DDRAM
-						ss_dd_req <= '1' ;
-						ss_dd_addr(5 downto 3) <= "100" ; -- 3e0X:0020
-  						ss_state <= x"33" ; 
-				when x"33" =>
-						ss_dd_din(63 downto 0) <= x"ff00000000" & "000" & widemode & REG(211 downto 192) ;
-						ss_dd_be <= x"ff" ; 
-						ss_dd_rnw <= '0' ;  -- write din to DDRAM
-						ss_dd_req <= '1' ;
-						ss_dd_addr(3) <= '1' ; -- 3e0X:0028
-						ss_state <= x"02" ; 
-				-- 
-			--		
-			-- LOAD SaveState		
-			--
-			   when x"40" => if (cpum1 = '0') then 
-							ss_sel <='1' ; -- block CPU
-							ss_dd_addr <= x"e0" & "00" & ss_slot & x"000" & "000" ; --- "11100" ; -- start a few words before the start
-							ss_dd_rnw <= '1' ; 			-- read DDRAM
-							ss_dd_req <= '1' ;
-							ss_state <= x"42" ;
-						end if ;	
-			
-				when x"42" => 
-						if (ss_dd_ready = '1') then  -- DATA has arrived
-							if ss_dd_dout(63 downto 32) = x"0000310a" then						 
-								ss_state <= x"44" ;
-								ss_dd_addr(23 downto 3) <= ss_dd_addr(23 downto 3) + 2  ; -- 3e0X:0008 or 3e0X:0010
-								ss_dd_req <= '1' ;
-							else 
-								ss_state <= x"00" ; -- not a known save from us, or empty slot
-							end if ;
-						end if ;
-									
-				when x"44" => 	if (ss_dd_ready = '1') then  
-							SS_DIR(63 downto 0) <= ss_dd_dout ;  -- REG part 1
-							ss_dd_addr(3) <= '1' ; -- 3e0X:0018
-							ss_dd_req <= '1' ;
-							ss_state <= x"46" ;
-						end if ;		
-						
-				when x"46" => if (ss_dd_ready = '1') then  
-							SS_DIR(127 downto 64) <= ss_dd_dout ;  -- REG part 2
-							ss_dd_addr(5 downto 3) <= "100" ; -- 3e0X:0020
-							ss_dd_req <= '1' ;
-							ss_state <= x"48" ;
-						end if ;			
-			
-				when x"48" => if (ss_dd_ready = '1') then 
-							SS_DIR(191 downto 128) <= ss_dd_dout ;  -- REG part 3
-							ss_dd_addr(3) <= '1' ; -- 3e0X:0028
-							ss_dd_req <= '1' ;
-							ss_state <= x"4a" ;
-						end if ;			
-					
-				when x"4a" => 	if (ss_dd_ready = '1') then
-							ss_state <= x"50" ;
-							ss_ram_addr <= x"3c00" ; -- video memory
-							SS_DIR(211 downto 192) <= ss_dd_dout(19 downto 0) ;  -- REG part 4
-							widemode_r <= ss_dd_dout(20) ;
-							widemode_s <= '1' ;
-						end if ;			
-				
-				when x"50" => 
-							ss_dd_addr(23 downto 3) <= ss_dd_addr(23 downto 3) + 1  ;
-							ss_dd_req <= '1' ;
-							ss_state <= x"51" ;					
-						
-				when x"51" => if (ss_dd_ready = '1') then
-							ss_state <= x"52" ;
-							ss_dout <= ss_dd_dout(7 downto 0) ;  -- write the 8 bytes in screen memory
-							ss_video_wr <= '1' ;  -- write "burst" 8 bytes in a row
-						end if ;		
-						 
-				when x"52" => ss_dout <= ss_dd_dout(15 downto 8) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"53" ;
-				when x"53" => ss_dout <= ss_dd_dout(23 downto 16) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"54" ;
-				when x"54" => ss_dout <= ss_dd_dout(31 downto 24) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"55" ;
-				when x"55" => ss_dout <= ss_dd_dout(39 downto 32) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"56" ;
-				when x"56" => ss_dout <= ss_dd_dout(47 downto 40) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"57" ;
-				when x"57" => ss_dout <= ss_dd_dout(55 downto 48) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"58" ;
-				when x"58" => ss_dout <= ss_dd_dout(63 downto 56) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"59" ;
-				when x"59" => 
-					ss_ram_addr <= ss_ram_addr + 1 ; 
-					if (ss_ram_addr = x"3fff") then
-						ss_state <= x"60" ; 
-					else
-						ss_dd_addr(23 downto 3) <= ss_dd_addr(23 downto 3) + 1  ;
-						ss_dd_req <= '1' ;
-						ss_state <= x"51" ;				
-					end if ;
-					ss_video_wr <= '0' ;  -- stop writing in video mem at each clock
-				--	
-				--  Main Memory
-				--
-				when x"60" => 
-							ss_dd_addr(23 downto 3) <= ss_dd_addr(23 downto 3) + 1  ;
-							ss_dd_req <= '1' ;
-							ss_state <= x"61" ;					
-
-				when x"61" => if (ss_dd_ready = '1') then  -- DATA has arrived
-							ss_state <= x"62" ;
-							ss_dout <= ss_dd_dout(7 downto 0) ;  -- write the 8 bytes in screen memory
-							ss_ram_wr <= '1' ;  -- write "burst" 8 bytes in a row
-						end if ;		
- 
-				when x"62" => ss_dout <= ss_dd_dout(15 downto 8) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"63" ;
-				when x"63" => ss_dout <= ss_dd_dout(23 downto 16) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"64" ;
-				when x"64" => ss_dout <= ss_dd_dout(31 downto 24) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"65" ;
-				when x"65" => ss_dout <= ss_dd_dout(39 downto 32) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"66" ;
-				when x"66" => ss_dout <= ss_dd_dout(47 downto 40) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"67" ;
-				when x"67" => ss_dout <= ss_dd_dout(55 downto 48) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"68" ;
-				when x"68" => ss_dout <= ss_dd_dout(63 downto 56) ; ss_ram_addr <= ss_ram_addr + 1 ; ss_state <= x"69" ;
-				when x"69" => 
-					ss_ram_addr <= ss_ram_addr + 1 ; 
-					if (ss_ram_addr = x"ffff") then
-						ss_state <= x"6a" ; 
-					else
-						ss_dd_addr(23 downto 3) <= ss_dd_addr(23 downto 3) + 1  ;
-						ss_dd_req <= '1' ;
-						ss_state <= x"61" ;					
-					end if;
-					ss_ram_wr <= '0' ;  -- stop writing in video mem at each clock			
-				
-				-- Load Z80 registers 	
-				when x"6a" => 
-						ss_DIRSet <= '1' ;
-						ss_state <= x"6b" ;
-				when x"6b" => 
-						ss_DIRSet <= '0' ;		
-						ss_state <= x"70" ;  -- and go !
-					
-				when others => 
-					ss_dd_rnw <= '1' ;
-					ss_sel <= '0' ; -- free the CPU
-					ss_DIRSet <= '0' ;
-					widemode_s <= '0' ;
-			end case;	
-		-- end if;
-   end if;	
-end process;
 
 
 end Behavioral;

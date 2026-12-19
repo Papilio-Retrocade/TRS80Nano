@@ -64,6 +64,7 @@ module cmd_loader
     output logic loader_download,	        // Download in progress (active high)
     output logic [ADDR-1:0] loader_addr,    // Address in ram to write data to
     output logic [DATA-1:0] loader_data,    // Data to write to ram
+	 input  wire             mem_stall,      // Retrocade: SDRAM access not settled, freeze the state machine
 	 input  wire  [DATA-1:0] loader_din,	  // Data to read from ram
     output logic [ADDR-1:0] execute_addr,   // Start address for program start
     output logic execute_enable,   	        // Jump to start address (out_execute_addr) 
@@ -119,7 +120,7 @@ begin
 		dbg_max_addr<=16'h4000 ;
 		dbg_min_addr<=16'hffff ;
 	end 
-	else begin
+	else if (!mem_stall) begin
 
 		loader_wr <= '0;
       iterations <= iterations + 32'd1;   // Used for debugging

@@ -525,19 +525,8 @@ img_address <= (img_adr_logo & x"00")+(img_adr_logo & "0000000")+img_hctr when i
 						(img_adr_flp & x"00")+(img_adr_flp & "0000000")+img_hctr when img_dr3='1' else
 						(img_adr_flp & x"00")+(img_adr_flp & "0000000")+img_hctr when img_dr4='1' else x"0000" ;
 						
-skin_rom_inst : entity work.sprom
-generic map
-(
-		 init_file => "rtl/skin4.mif",
-		 widthad_a => 16,
-		 width_a => 32
-)
-port map
-(
-		 clock           => clk42,
-		 address => img_address,
-		 q    => img_rgb
-);
+-- skin ROM removed in the Retrocade port (skin is always off)
+img_rgb <= (others => '0');
 
 
 
