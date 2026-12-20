@@ -390,6 +390,7 @@ x"3f",x"3f",x"3f",x"3f",x"3f",x"3f",x"3f",x"3f",x"3f",x"3f",x"3f",x"3f",x"00",x"
 );
 
 signal clkdiv  : std_logic_vector(1 downto 0);
+signal padcnt  : std_logic_vector(12 downto 0) := (others => '0');
 
 signal hctr    : std_logic_vector(9 downto 0);
 signal vctr    : std_logic_vector(8 downto 0);
@@ -466,7 +467,7 @@ CONSTANT vsynlen : std_logic_vector(8 downto 0) := conv_std_logic_vector(3,9);
 CONSTANT   hsize : std_logic_vector(9 downto 0) := conv_std_logic_vector(384,10);
 CONSTANT   vsize : std_logic_vector(8 downto 0) := conv_std_logic_vector(192,9);
 CONSTANT    hend : std_logic_vector(9 downto 0) := conv_std_logic_vector(672,10);
-CONSTANT    vend : std_logic_vector(8 downto 0) := conv_std_logic_vector(263,9);
+CONSTANT    vend : std_logic_vector(8 downto 0) := conv_std_logic_vector(259,9);
 
 CONSTANT ptlhstrt : std_logic_vector(9 downto 0) := conv_std_logic_vector(103,10);
 CONSTANT ptlvstrt : std_logic_vector(8 downto 0) := conv_std_logic_vector(20,9);
@@ -525,29 +526,29 @@ img_address <= (img_adr_logo & x"00")+(img_adr_logo & "0000000")+img_hctr when i
 						(img_adr_flp & x"00")+(img_adr_flp & "0000000")+img_hctr when img_dr3='1' else
 						(img_adr_flp & x"00")+(img_adr_flp & "0000000")+img_hctr when img_dr4='1' else x"0000" ;
 						
-skin_rom_inst : entity work.sprom
-generic map
-(
-		 init_file => "rtl/skin4.mif",
-		 widthad_a => 16,
-		 width_a => 32
-)
-port map
-(
-		 clock           => clk42,
-		 address => img_address,
-		 q    => img_rgb
-);
+-- skin ROM removed in the Retrocade port (skin is always off)
+img_rgb <= (others => '0');
 
 
 
 process(clk42)
 begin
   if rising_edge(clk42) then
-		clkdiv <= clkdiv + 1;
+		-- Frame length: 673 x 260 pixel clocks (4 clk42 each) plus a pad of 7930
+		-- clk42 = 707850 clk42 = exactly 525 HDMI lines of 858 clocks at 27 MHz
+		-- (clk42 = 27 MHz * 11 / 7).  The HDMI output can then run a constant
+		-- 525 line frame locked to this video, 59.94 Hz.
 		ce <= '0';
-		if clkdiv = 0 then
-			ce <= '1';
+		if padcnt /= 0 then
+			padcnt <= padcnt - 1;
+		else
+			clkdiv <= clkdiv + 1;
+			if clkdiv = 0 then
+				ce <= '1';
+			end if;
+		end if;
+		if ce = '1' and hctr = hend and vctr = vend then
+			padcnt <= conv_std_logic_vector(7930,13);
 		end if;
   end if;
 end process;

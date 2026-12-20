@@ -39,3 +39,6 @@ c5_pin_model_dump.txt
 *.qarlog
 qar_info.json
 *.swp
+*.vvp
+impl/
+logs/*.png

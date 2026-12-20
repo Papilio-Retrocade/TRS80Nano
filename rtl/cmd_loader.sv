@@ -64,6 +64,7 @@ module cmd_loader
     output logic loader_download,	        // Download in progress (active high)
     output logic [ADDR-1:0] loader_addr,    // Address in ram to write data to
     output logic [DATA-1:0] loader_data,    // Data to write to ram
+	 input  wire             mem_stall,      // Retrocade: SDRAM access not settled, freeze the state machine
 	 input  wire  [DATA-1:0] loader_din,	  // Data to read from ram
     output logic [ADDR-1:0] execute_addr,   // Start address for program start
     output logic execute_enable,   	        // Jump to start address (out_execute_addr) 
@@ -119,7 +120,7 @@ begin
 		dbg_max_addr<=16'h4000 ;
 		dbg_min_addr<=16'hffff ;
 	end 
-	else begin
+	else if (!mem_stall) begin
 
 		loader_wr <= '0;
       iterations <= iterations + 32'd1;   // Used for debugging
@@ -341,9 +342,11 @@ begin
 					execute_enable <= 0;	// toggle execute flag back
                state <= IDLE;
          end
-			LOAD_BASIC_S1: begin  // expect FF and read LSB(pointer to basic prg)
+			// The block below runs only while mem_stall is low, i.e. after loader_din has settled
+			// for the CURRENT loader_addr (SDRAM latency).  Each state therefore consumes the byte at
+			// the address it is looking at, and only then moves the address on.
+			LOAD_BASIC_S1: begin  // expect FF header; loader_addr is already 0x40A4 (pointer to the start of BASIC)
 					if(got_block && block_type==8'hff) begin
-							loader_addr <= loader_addr + 16'd1; // MSB of pointer
 							state <= LOAD_BASIC_S2 ;
 					end else begin // wrong basic FF header
 							state <= IDLE ;   // abort
@@ -351,26 +354,25 @@ begin
 							loader_download <= 0;
 				   end
 			end
-			LOAD_BASIC_S2: begin // read LSB(pointer to basic prg)
+			LOAD_BASIC_S2: begin // 0x40A4: LSB of the start-of-BASIC pointer
 				basic_ptr[7:0] <= loader_din ;
-				loader_addr <= 16'h40b1 ; // LSB of pointer to HIMEM
+				loader_addr <= 16'h40a5 ;
 				state <= LOAD_BASIC_S3 ;
  			end
-			LOAD_BASIC_S3: begin // read MSB(pointer to basic prg)
+			LOAD_BASIC_S3: begin // 0x40A5: MSB of the start-of-BASIC pointer
 					basic_ptr[15:8] <= loader_din ;
-					loader_addr <= loader_addr + 16'd1; // MSB of pointer
+					loader_addr <= 16'h40b1 ; // LSB of pointer to HIMEM
 					state <= LOAD_BASIC_S4 ;
  				end
-			LOAD_BASIC_S4: begin // read  Himem LSB(pointer to basic prg)
+			LOAD_BASIC_S4: begin // 0x40B1: HIMEM LSB
 					himem_ptr[7:0] <= loader_din ;
-					loader_addr <= basic_ptr - 16'd1 ; // MSB of pointer
-					last_zero_ptr <= basic_ptr - 16'd1 ;
+					loader_addr <= 16'h40b2 ; // MSB of pointer to HIMEM
 					state <= LOAD_BASIC_S5 ;
  				end
-			LOAD_BASIC_S5: begin // read HiMem MSB(pointer to basic prg)
-			//		himem_ptr[15:8] <= loader_din ;
+			LOAD_BASIC_S5: begin // 0x40B2: HIMEM MSB
 					himem_ptr <= { loader_din, himem_ptr[7:0] } - 16'd256 ; // reserve a few bytes for safety or else basic crashes
-			//	loader_addr <= loader_addr + 16'd1;
+					loader_addr <= basic_ptr - 16'd1 ;
+					last_zero_ptr <= basic_ptr - 16'd1 ;
 					if (basic_ptr > 16'h4200 && {loader_din, himem_ptr[7:0]} > basic_ptr) begin
 						nullbytes <= 4'd0 ;
 						byte_ctr <= 4'd0 ;

@@ -1,0 +1,219 @@
+*** GOWIN Tcl Command Line Console  *** 
+current device: GW2A-18C  GW2A-LV18PG256C8/I7
+add new file: "retro/hdmi/audio_clock_regeneration_packet.sv"
+add new file: "retro/hdmi/audio_info_frame.sv"
+add new file: "retro/hdmi/audio_sample_packet.sv"
+add new file: "retro/hdmi/auxiliary_video_information_info_frame.sv"
+add new file: "retro/hdmi/hdmi.sv"
+add new file: "retro/hdmi/packet_assembler.sv"
+add new file: "retro/hdmi/packet_picker.sv"
+add new file: "retro/hdmi/serializer.sv"
+add new file: "retro/hdmi/source_product_description_info_frame.sv"
+add new file: "retro/hdmi/tmds_channel.sv"
+add new file: "retro/misc/hid.v"
+add new file: "retro/misc/mcu_spi.v"
+add new file: "retro/misc/osd_u8g2.v"
+add new file: "retro/misc/sd_card.v"
+add new file: "retro/misc/sd_rw.v"
+add new file: "retro/misc/sdcmd_ctrl.v"
+add new file: "retro/kbd_map.v"
+add new file: "retro/pll.v"
+add new file: "retro/sd_loader.v"
+add new file: "retro/sdram16.v"
+add new file: "retro/sysctrl_trs.v"
+add new file: "retro/testpat.v"
+add new file: "retro/video_out.v"
+add new file: "retro/trs80nano.sv"
+add new file: "rtl/cmd_loader.sv"
+add new file: "rtl/keyboard.sv"
+add new file: "rtl/ym2149.sv"
+add new file: "rtl/z80_regset.sv"
+add new file: "rtl/dpram.v"
+add new file: "rtl/fdc1771/fdc1771.sv"
+add new file: "rtl/fdc1771/floppy.v"
+add new file: "rtl/micro_rs232.vhd"
+add new file: "rtl/T80/T80_Reg.vhd"
+add new file: "rtl/T80/T80_MCode.vhd"
+add new file: "rtl/T80/T80_ALU.vhd"
+add new file: "rtl/T80/T80.vhd"
+add new file: "rtl/T80/T80pa.vhd"
+add new file: "rtl/T80/T80s.vhd"
+add new file: "rtl/videoctrl.vhd"
+add new file: "rtl/trs80.vhd"
+add new file: "retro/trs80nano.cst"
+add new file: "retro/trs80nano.sdc"
+GowinSynthesis start
+Running parser ...
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\audio_clock_regeneration_packet.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\audio_info_frame.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\audio_sample_packet.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\auxiliary_video_information_info_frame.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\hdmi.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\packet_assembler.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\packet_picker.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\serializer.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\source_product_description_info_frame.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\hdmi\tmds_channel.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\hid.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\mcu_spi.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\osd_u8g2.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\sd_card.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\sd_rw.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\misc\sdcmd_ctrl.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\kbd_map.v'
+WARN  (EX2478) : Non-net output port 'ps2_key' cannot be initialized at declaration in SystemVerilog mode("C:\development\TRS80Nano\retro\kbd_map.v":15)
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\pll.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\sd_loader.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\sdram16.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\sysctrl_trs.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\testpat.v'
+WARN  (EX2478) : Non-net output port 'hblank' cannot be initialized at declaration in SystemVerilog mode("C:\development\TRS80Nano\retro\testpat.v":11)
+WARN  (EX2478) : Non-net output port 'vblank' cannot be initialized at declaration in SystemVerilog mode("C:\development\TRS80Nano\retro\testpat.v":11)
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\video_out.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\retro\trs80nano.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\cmd_loader.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\keyboard.sv'
+WARN  (EX2987) : Variable 'old_reset' must explicitly be declared as automatic or static("C:\development\TRS80Nano\rtl\keyboard.sv":84)
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\ym2149.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\z80_regset.sv'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\dpram.v'
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv'
+Undeclared symbol 'step_in', assumed default net type 'wire'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":345)
+Undeclared symbol 'step_out', assumed default net type 'wire'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":346)
+Undeclared symbol 'step_delay_ms', assumed default net type 'wire'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":347)
+WARN  (EX3638) : 'step_in' is already implicitly declared on line 345("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":585)
+WARN  (EX3638) : 'step_out' is already implicitly declared on line 346("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":585)
+WARN  (EX3638) : 'step_delay_ms' is already implicitly declared on line 347("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":599)
+Undeclared symbol 'data_in', assumed default net type 'wire'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":965)
+WARN  (EX3638) : 'data_in' is already implicitly declared on line 965("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":1185)
+Analyzing Verilog file 'C:\development\TRS80Nano\rtl\fdc1771\floppy.v'
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\micro_rs232.vhd'
+Analyzing entity 'm_rs232_uart'("C:\development\TRS80Nano\rtl\micro_rs232.vhd":33)
+Analyzing architecture 'behavioral'("C:\development\TRS80Nano\rtl\micro_rs232.vhd":60)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80_Reg.vhd'
+Analyzing entity 't80_reg'("C:\development\TRS80Nano\rtl\T80\T80_Reg.vhd":75)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80_Reg.vhd":98)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80_MCode.vhd'
+Analyzing entity 't80_mcode'("C:\development\TRS80Nano\rtl\T80\T80_MCode.vhd":78)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80_MCode.vhd":150)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80_ALU.vhd'
+Analyzing entity 't80_alu'("C:\development\TRS80Nano\rtl\T80\T80_ALU.vhd":74)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80_ALU.vhd":102)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80.vhd'
+Analyzing entity 't80'("C:\development\TRS80Nano\rtl\T80\T80.vhd":83)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80.vhd":128)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80pa.vhd'
+Analyzing entity 't80pa'("C:\development\TRS80Nano\rtl\T80\T80pa.vhd":60)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80pa.vhd":91)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\T80\T80s.vhd'
+Analyzing entity 't80s'("C:\development\TRS80Nano\rtl\T80\T80s.vhd":73)
+Analyzing architecture 'rtl'("C:\development\TRS80Nano\rtl\T80\T80s.vhd":102)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\videoctrl.vhd'
+Analyzing entity 'videoctrl'("C:\development\TRS80Nano\rtl\videoctrl.vhd":46)
+Analyzing architecture 'behavioral'("C:\development\TRS80Nano\rtl\videoctrl.vhd":98)
+Analyzing VHDL file 'C:\development\TRS80Nano\rtl\trs80.vhd'
+Analyzing entity 'trs80'("C:\development\TRS80Nano\rtl\trs80.vhd":47)
+Analyzing architecture 'behavioral'("C:\development\TRS80Nano\rtl\trs80.vhd":138)
+WARN  (EX3073) : Port 'iterations' remains unconnected for this instance("C:\development\TRS80Nano\retro\trs80nano.sv":198)
+Compiling module 'trs80nano'("C:\development\TRS80Nano\retro\trs80nano.sv":14)
+Compiling module 'trs_pll'("C:\development\TRS80Nano\retro\pll.v":7)
+Compiling module 'mcu_spi'("C:\development\TRS80Nano\retro\misc\mcu_spi.v":7)
+Compiling module 'sysctrl_trs'("C:\development\TRS80Nano\retro\sysctrl_trs.v":8)
+Extracting RAM for identifier 'trs80_xml'("C:\development\TRS80Nano\retro\sysctrl_trs.v":47)
+Compiling module 'hid'("C:\development\TRS80Nano\retro\misc\hid.v":9)
+Compiling module 'kbd_map'("C:\development\TRS80Nano\retro\kbd_map.v":11)
+Compiling module 'sd_card(CLK_DIV=3'd0)'("C:\development\TRS80Nano\retro\misc\sd_card.v":13)
+Extracting RAM for identifier 'direct_start'("C:\development\TRS80Nano\retro\misc\sd_card.v":144)
+ERROR (EX3937) : Instantiating unknown module 'sector_dpram'("C:\development\TRS80Nano\retro\misc\sd_card.v":188)
+Module 'sd_card' remains a black box due to errors in its contents("C:\development\TRS80Nano\retro\misc\sd_card.v":13)
+Compiling module 'sd_loader'("C:\development\TRS80Nano\retro\sd_loader.v":11)
+Extracting RAM for identifier 'buffer'("C:\development\TRS80Nano\retro\sd_loader.v":55)
+Compiling module 'sdram16'("C:\development\TRS80Nano\retro\sdram16.v":21)
+Compiling module 'cmd_loader'("C:\development\TRS80Nano\rtl\cmd_loader.sv":45)
+WARN  (EX3670) : Actual bit length 16 differs from formal bit length 24 for port 'ioctl_addr'("C:\development\TRS80Nano\retro\trs80nano.sv":191)
+Switching to VHDL mode to elaborate design unit 'trs80'("C:\development\TRS80Nano\retro\trs80nano.sv":245)
+Processing 'trs80(Behavioral)'("C:\development\TRS80Nano\rtl\trs80.vhd":47)
+Extracting RAM for identifier 'msgbuf'("C:\development\TRS80Nano\rtl\trs80.vhd":146)
+Extracting RAM for identifier 'hex'("C:\development\TRS80Nano\rtl\trs80.vhd":157)
+Switching to Verilog mode to elaborate module 'z80_regset'("C:\development\TRS80Nano\rtl\trs80.vhd":521)
+Compiling module 'z80_regset(SP_ADDR=16'b0100001000000000)'("C:\development\TRS80Nano\rtl\z80_regset.sv":38)
+Returning to VHDL mode to continue with elaboration("C:\development\TRS80Nano\rtl\trs80.vhd":521)
+Switching to Verilog mode to elaborate module 'fdc1771'("C:\development\TRS80Nano\rtl\trs80.vhd":716)
+WARN  (EX2664) : Variable 's2' is used before it is assigned in an always_comb or always @* block, synthesis - simulation differences may occur("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":1161)
+WARN  (EX2664) : Variable 's1' is used before it is assigned in an always_comb or always @* block, synthesis - simulation differences may occur("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":1162)
+WARN  (EX2664) : Variable 's4' is used before it is assigned in an always_comb or always @* block, synthesis - simulation differences may occur("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":1164)
+Compiling module 'fdc1771'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":31)
+Compiling module 'floppy'("C:\development\TRS80Nano\rtl\fdc1771\floppy.v":21)
+WARN  (EX3780) : Using initial value of 'start_sector' since it is never assigned("C:\development\TRS80Nano\rtl\fdc1771\floppy.v":152)
+WARN  (EX3670) : Actual bit length 16 differs from formal bit length 1 for port 'step_delay_ms'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":347)
+WARN  (EX3670) : Actual bit length 16 differs from formal bit length 1 for port 'step_delay_ms'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":389)
+WARN  (EX3670) : Actual bit length 16 differs from formal bit length 1 for port 'step_delay_ms'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":431)
+WARN  (EX3670) : Actual bit length 16 differs from formal bit length 1 for port 'step_delay_ms'("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":473)
+Compiling module 'dpram(DATA=8,ADDR=9)'("C:\development\TRS80Nano\rtl\dpram.v":22)
+Extracting RAM for identifier 'mem'("C:\development\TRS80Nano\rtl\dpram.v":42)
+WARN  (EX1998) : Net 'step_delay_ms[0]' does not have a driver("C:\development\TRS80Nano\rtl\fdc1771\fdc1771.sv":347)
+Returning to VHDL mode to continue with elaboration("C:\development\TRS80Nano\rtl\trs80.vhd":716)
+Processing 'T80pa(rtl)'("C:\development\TRS80Nano\rtl\T80\T80pa.vhd":60)
+Processing 'T80(iowait=1)(rtl)'("C:\development\TRS80Nano\rtl\T80\T80.vhd":83)
+Processing 'T80_MCode(rtl)'("C:\development\TRS80Nano\rtl\T80\T80_MCode.vhd":78)
+Processing 'T80_ALU(rtl)'("C:\development\TRS80Nano\rtl\T80\T80_ALU.vhd":74)
+ERROR (EX4718) : Operator "and" has arguments of unequal lengths("C:\development\TRS80Nano\rtl\T80\T80.vhd":613)
+ERROR (EX4844) : Netlist 'T80(iowait=1)(rtl)' remains a black box due to errors in its contents("C:\development\TRS80Nano\rtl\T80\T80.vhd":83)
+WARN  (EX4749) : 'omikron' should be on the sensitivity list of the process. Signal missing is added and assuming complete sensitivity list specified. RTL design and post-synthesis netlist simulations may differ as a result("C:\development\TRS80Nano\rtl\trs80.vhd":833)
+WARN  (EX4387) : Incomplete sensitivity list specified, assuming completeness("C:\development\TRS80Nano\rtl\trs80.vhd":842)
+Processing 'videoctrl(Behavioral)'("C:\development\TRS80Nano\rtl\videoctrl.vhd":46)
+Extracting RAM for identifier 'chrmem'("C:\development\TRS80Nano\rtl\videoctrl.vhd":126)
+Switching to Verilog mode to elaborate module 'dpram'("C:\development\TRS80Nano\rtl\videoctrl.vhd":624)
+Compiling module 'dpram(DATA=8)'("C:\development\TRS80Nano\rtl\dpram.v":22)
+Extracting RAM for identifier 'mem'("C:\development\TRS80Nano\rtl\dpram.v":42)
+Returning to VHDL mode to continue with elaboration("C:\development\TRS80Nano\rtl\videoctrl.vhd":624)
+Switching to Verilog mode to elaborate module 'keyboard'("C:\development\TRS80Nano\rtl\trs80.vhd":1039)
+Compiling module 'keyboard'("C:\development\TRS80Nano\rtl\keyboard.sv":43)
+Returning to VHDL mode to continue with elaboration("C:\development\TRS80Nano\rtl\trs80.vhd":1039)
+Switching to Verilog mode to elaborate module 'ym2149'("C:\development\TRS80Nano\rtl\trs80.vhd":1066)
+Compiling module 'ym2149'("C:\development\TRS80Nano\rtl\ym2149.sv":42)
+Extracting RAM for identifier 'tone_gen_cnt'("C:\development\TRS80Nano\rtl\ym2149.sv":175)
+Returning to VHDL mode to continue with elaboration("C:\development\TRS80Nano\rtl\trs80.vhd":1066)
+Processing 'm_rs232_uart(Behavioral)'("C:\development\TRS80Nano\rtl\micro_rs232.vhd":33)
+WARN  (EX4160) : Latch inferred for net 'FIFO_TX_WR_d[1]'("C:\development\TRS80Nano\rtl\micro_rs232.vhd":214)
+Switching to Verilog mode to elaborate module 'dpram'("C:\development\TRS80Nano\rtl\micro_rs232.vhd":277)
+Compiling module 'dpram(DATA=8,ADDR=7)'("C:\development\TRS80Nano\rtl\dpram.v":22)
+Extracting RAM for identifier 'mem'("C:\development\TRS80Nano\rtl\dpram.v":42)
+Returning to VHDL mode to continue with elaboration("C:\development\TRS80Nano\rtl\micro_rs232.vhd":277)
+Switching to Verilog mode to elaborate module 'dpram'("C:\development\TRS80Nano\rtl\micro_rs232.vhd":298)
+Compiling module 'dpram(DATA=9,ADDR=5)'("C:\development\TRS80Nano\rtl\dpram.v":22)
+Extracting RAM for identifier 'mem'("C:\development\TRS80Nano\rtl\dpram.v":42)
+Returning to VHDL mode to continue with elaboration("C:\development\TRS80Nano\rtl\micro_rs232.vhd":298)
+Returning to Verilog mode to proceed with elaboration("C:\development\TRS80Nano\retro\trs80nano.sv":245)
+Compiling module 'testpat'("C:\development\TRS80Nano\retro\testpat.v":7)
+Compiling module 'video_out'("C:\development\TRS80Nano\retro\video_out.v":13)
+Extracting RAM for identifier 'lbuf'("C:\development\TRS80Nano\retro\video_out.v":43)
+Compiling module 'osd_u8g2'("C:\development\TRS80Nano\retro\misc\osd_u8g2.v":8)
+Extracting RAM for identifier 'buffer'("C:\development\TRS80Nano\retro\misc\osd_u8g2.v":85)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 12("C:\development\TRS80Nano\retro\misc\osd_u8g2.v":66)
+WARN  (EX3791) : Expression size 32 truncated to fit in target size 10("C:\development\TRS80Nano\retro\misc\osd_u8g2.v":67)
+WARN  (EX3791) : Expression size 12 truncated to fit in target size 8("C:\development\TRS80Nano\retro\misc\osd_u8g2.v":131)
+WARN  (EX3791) : Expression size 9 truncated to fit in target size 8("C:\development\TRS80Nano\retro\misc\osd_u8g2.v":132)
+WARN  (EX3791) : Expression size 10 truncated to fit in target size 7("C:\development\TRS80Nano\retro\misc\osd_u8g2.v":133)
+Compiling module 'hdmi(AUDIO_RATE=48000,VENDOR_NAME=64'b0101010001010010010100110011100000110000000000000000000000000000,PRODUCT_DESCRIPTION=128'b01010010011001010111010001110010011011110110001101100001011001000110010100000000000000000000000000000000000000000000000000000000)'("C:\development\TRS80Nano\retro\hdmi\hdmi.sv":9)
+Compiling module 'packet_picker(VIDEO_RATE=27000000.0,IT_CONTENT=1'b1,AUDIO_BIT_WIDTH=16,AUDIO_RATE=48000,VENDOR_NAME=64'b0101010001010010010100110011100000110000000000000000000000000000,PRODUCT_DESCRIPTION=128'b01010010011001010111010001110010011011110110001101100001011001000110010100000000000000000000000000000000000000000000000000000000,SOURCE_DEVICE_INFORMATION=8'b00000000)'("C:\development\TRS80Nano\retro\hdmi\packet_picker.sv":4)
+Extracting RAM for identifier 'audio_sample_word_buffer'("C:\development\TRS80Nano\retro\hdmi\packet_picker.sv":81)
+Compiling module 'audio_clock_regeneration_packet(VIDEO_RATE=27000000.0,AUDIO_RATE=48000)'("C:\development\TRS80Nano\retro\hdmi\audio_clock_regeneration_packet.sv":5)
+Compiling module 'audio_sample_packet(SAMPLING_FREQUENCY=4'b0010,WORD_LENGTH=4'b0010)'("C:\development\TRS80Nano\retro\hdmi\audio_sample_packet.sv":8)
+WARN  (EX3780) : Using initial value of 'CHANNEL_LEFT' since it is never assigned("C:\development\TRS80Nano\retro\hdmi\audio_sample_packet.sv":63)
+WARN  (EX3780) : Using initial value of 'CHANNEL_RIGHT' since it is never assigned("C:\development\TRS80Nano\retro\hdmi\audio_sample_packet.sv":64)
+Compiling module 'auxiliary_video_information_info_frame(IT_CONTENT=1'b1)'("C:\development\TRS80Nano\retro\hdmi\auxiliary_video_information_info_frame.sv":5)
+Compiling module 'source_product_description_info_frame(VENDOR_NAME=64'b0101010001010010010100110011100000110000000000000000000000000000,PRODUCT_DESCRIPTION=128'b01010010011001010111010001110010011011110110001101100001011001000110010100000000000000000000000000000000000000000000000000000000,SOURCE_DEVICE_INFORMATION=8'b00000000)'("C:\development\TRS80Nano\retro\hdmi\source_product_description_info_frame.sv":5)
+Compiling module 'audio_info_frame'("C:\development\TRS80Nano\retro\hdmi\audio_info_frame.sv":5)
+WARN  (EX1998) : Net 'headers[255][23]' does not have a driver("C:\development\TRS80Nano\retro\hdmi\packet_picker.sv":30)
+WARN  (EX1998) : Net 'subs[255][3][55]' does not have a driver("C:\development\TRS80Nano\retro\hdmi\packet_picker.sv":31)
+Compiling module 'packet_assembler'("C:\development\TRS80Nano\retro\hdmi\packet_assembler.sv":4)
+Compiling module 'tmds_channel'("C:\development\TRS80Nano\retro\hdmi\tmds_channel.sv":4)
+Compiling module 'tmds_channel(CN=1)'("C:\development\TRS80Nano\retro\hdmi\tmds_channel.sv":4)
+Compiling module 'tmds_channel(CN=2)'("C:\development\TRS80Nano\retro\hdmi\tmds_channel.sv":4)
+Compiling module 'serializer'("C:\development\TRS80Nano\retro\hdmi\serializer.sv":5)
+GowinSynthesis finish
+
+    while executing
+"run all"
+    (file "build_retrocade.tcl" line 72)

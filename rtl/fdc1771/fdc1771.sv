@@ -74,9 +74,9 @@ module fdc1771 (
 	output	  [15:0] spare_out,
 	
 	// status display graphical UI
-	output	[3:0] UI_floppy_ready,
-	output	[3:0] UI_floppy_read,
-	output	[3:0] UI_floppy_write
+	output reg [3:0] UI_floppy_ready,
+	output reg [3:0] UI_floppy_read,
+	output reg [3:0] UI_floppy_write
 
 );
 
@@ -84,8 +84,8 @@ parameter SYS_CLK = 42578000;
 
 // localparam SECTOR_BASE = 1'b0; // number of first sector on track (archie,trs80 0, dos 1) 
 localparam MAX_TRACK = 8'd250;	// A seek for a track above this will throw RNF
-wire [31:0] sd_lba0 ;
-wire [1:0] sd_lbaOFF ;
+reg [31:0] sd_lba0 ;
+reg [1:0] sd_lbaOFF ;
 
 
 wire SECTOR_BASE = spt9 ; // if CP/M sectorbase=1
@@ -184,7 +184,7 @@ reg  [22:0] mounted_size[4] ; // size of mounted image per slot, in sectors
 reg   [4:0] image_spt; // sectors/track
 reg   [9:0] image_gap_len;
 reg         image_doubleside;
-wire [1:0] image_hd ; //img_size[20];
+reg [1:0] image_hd ; //img_size[20];
 
 always @(*) begin
 //	if (sector_size_code == 3) begin
@@ -325,7 +325,7 @@ end
 // -------------------------------------------------------------------------
 // ------------------------------- floppy 0 --------------------------------
 // -------------------------------------------------------------------------
-wire index_set ;
+reg index_set ;
 
 wire fd0_index;
 wire fd0_ready;
