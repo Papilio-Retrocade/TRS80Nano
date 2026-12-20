@@ -1179,7 +1179,9 @@ begin
 			cpuClk_r <= cpuClk;
 			if widemode_s='1' then widemode <= widemode_r ; end if ;
 
-			if (cpuClk_r /= cpuClk) and cpuClk='1' then
+			-- count accepted CPU clocks (GCLK), not raw ones: a stalled SDRAM access must not
+			-- shorten the cassette waveform relative to the ROM's timing loops
+			if GCLK='1' then
 			
 				------  Extended memory 'hack' (covers ports 4/5/6) ------
 				--

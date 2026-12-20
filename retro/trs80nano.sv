@@ -119,18 +119,23 @@ wire [31:0] ld_lba;
 assign sdc_iack = int_ack[3];
 
 wire rsrc_ld    = (sd_rsrc >= 3'd3);                       // sources 3..5 belong to the loader
-wire ld_sel     = (|ld_rd) || (sd_busy && rsrc_ld);
+// One owner at a time: a loader request waits while a disk request is pending or a disk
+// transfer is running (the loader keeps its request line up until it sees its own busy),
+// so the sector number and the source index always belong together.
+wire ld_rd_ok   = !(|fdc_rd[2:0]) && !(|fdc_wr[2:0]) && !(sd_busy && !rsrc_ld);
+wire [2:0] ld_rd_g = ld_rd_ok ? ld_rd : 3'b000;
+wire ld_sel     = (|ld_rd_g) || (sd_busy && rsrc_ld);
 wire fdc_busy   = sd_busy && !rsrc_ld;
 wire ld_busy    = sd_busy &&  rsrc_ld;
 wire ld_done    = sd_done &&  rsrc_ld;
 
-sd_card #(.CLK_DIV(3'd0)) sd_card_i (
+sd_card #(.CLK_DIV(3'd0), .SLOW_MULT(8'd53)) sd_card_i (
 	.rstn(por_n), .clk(clk_sys),
 	.sdclk(sd_clk), .sdcmd(sd_cmd), .sddat(sd_dat),
 	.data_strobe(mcu_sdc_strobe), .data_start(mcu_start), .data_in(mcu_data_out), .data_out(sdc_data_out),
 	.irq(sdc_int), .iack(sdc_iack),
 	.image_size(sd_img_size), .image_mounted(sd_img_mounted),
-	.rstart({2'b00, ld_rd, fdc_rd[2:0]}), .wstart({5'b00000, fdc_wr[2:0]}),
+	.rstart({2'b00, ld_rd_g, fdc_rd[2:0]}), .wstart({5'b00000, fdc_wr[2:0]}),
 	.rsector(ld_sel ? ld_lba : fdc_lba), .rsrc(sd_rsrc),
 	.rbusy(sd_busy), .rdone(sd_done),
 	.inbyte(fdc_wr_data),

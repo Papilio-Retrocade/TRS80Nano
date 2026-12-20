@@ -12,6 +12,7 @@
 
 module sd_card # (
     parameter [2:0] CLK_DIV = 3'd2,
+    parameter [7:0] SLOW_MULT = 8'd48,
     parameter       SIMULATE = 0
 ) (
     // rstn active-low, 1:working, 0:reset
@@ -499,7 +500,7 @@ always @(posedge clk) begin
    end
 end
    
-sd_rw #(.CLK_DIV(CLK_DIV), .SIMULATE(SIMULATE)) sd_rw (
+sd_rw #(.CLK_DIV(CLK_DIV), .SLOW_MULT(SLOW_MULT), .SIMULATE(SIMULATE)) sd_rw (
    // rstn active-low, 1:working, 0:reset
    .rstn(rstn),
    .clk(clk),

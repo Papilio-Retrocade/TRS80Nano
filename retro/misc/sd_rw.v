@@ -8,6 +8,7 @@
 
 module sd_rw # (
     parameter [2:0] CLK_DIV = 3'd2,
+    parameter [7:0] SLOW_MULT = 8'd48,   // identification clock = clk / (2*(CLK_DIV+1)*SLOW_MULT + ...), keep it <= 400 kHz
     parameter       SIMULATE = 0
 ) (
     // rstn active-low, 1:working, 0:reset
@@ -62,7 +63,7 @@ localparam [1:0] UNKNOWN = 2'd0,      // SD card type
                  SDHCv2  = 2'd3;
 
 localparam [15:0] FASTCLKDIV = CLK_DIV;
-localparam [15:0] SLOWCLKDIV = (FASTCLKDIV+1) * (SIMULATE ? 16'd5 : 16'd48);
+localparam [15:0] SLOWCLKDIV = (FASTCLKDIV+1) * (SIMULATE ? 16'd5 : {8'd0, SLOW_MULT});
 
 reg        start  = 1'b0;
 reg [15:0] precnt = 0;
@@ -117,10 +118,13 @@ reg [15:0] data_crc[4];     // crc's calculated from data
 reg [15:0] read_crc[4];     // crc's received from card
 reg [3:0] wdata;   
 reg [3:0] wack;
+reg [2:0] crc_fail = 3'd0;     // consecutive read CRC failures
    
    
 assign     rbusy  = (sdcmd_stat != READY) ;
-assign     rdone  = ((sdcmd_stat == READING) || (sdcmd_stat == WRITING)) && (sddat_stat==DONE);
+// a failed write (WERR) also completes, so that sd_card releases the pending write instead of
+// starting it again as soon as the state machine returns to READY (no retry on write)
+assign     rdone  = ((sdcmd_stat == READING) || (sdcmd_stat == WRITING)) && (sddat_stat==DONE || sddat_stat==WERR);
 
 assign card_stat = sdcmd_stat;
 
@@ -280,6 +284,7 @@ always @ (posedge clk or negedge rstn)
  	    // neither writing, nor reading nor waiting for read data -> stay in RWAIT state
             sddat_stat <= RWAIT;
             ridx   <= 0;
+            crc_fail <= 3'd0;
         end else begin
             case(sddat_stat)
                 RWAIT   : begin
@@ -314,6 +319,12 @@ always @ (posedge clk or negedge rstn)
                     end
                 end // case: RWAIT
 	      
+	        // a retry command (CMD17) was issued after a timeout or CRC failure: wait for data again
+	        RTIMEOUT : if (sdcmd_stat == CMD17) begin
+	           sddat_stat <= RWAIT;
+	           ridx       <= 0;
+	        end
+
 	        // data is being written on the falling sd clock
 	        WDATA : if(ena_n) begin
 		   // Data is being received as bytes but written to sd card
@@ -434,11 +445,18 @@ always @ (posedge clk or negedge rstn)
 
 	        // wait 64 bits after data transfer ... TODO: check why exactly
                 RTAIL   : if(ena_p) begin
-                   if (ridx == 1) begin
-		      // TODO: On read this would be the moment to compare 
-		      // read CRC's data_crc vs. read_crc
+                   if (ridx == 1 && sdcmd_stat == READING) begin
+		      // on read: compare the CRC's calculated from the data with those received;
+		      // a mismatch re-reads the sector (the RTIMEOUT path), up to 4 times
+		      if ((data_crc[0] != read_crc[0]) || (data_crc[1] != read_crc[1]) ||
+		          (data_crc[2] != read_crc[2]) || (data_crc[3] != read_crc[3])) begin
+		         if (crc_fail < 3'd4) begin
+		            crc_fail   <= crc_fail + 3'd1;
+		            sddat_stat <= RTIMEOUT;
+		         end
+		      end else crc_fail <= 3'd0;
 	           end		       
-                   if (ridx >= 8*8-1) begin
+                   if (ridx >= 8*8-1 && sddat_stat == RTAIL) begin
                       sddat_stat <= DONE;
 		   end
                    ridx   <= ridx + 1;
