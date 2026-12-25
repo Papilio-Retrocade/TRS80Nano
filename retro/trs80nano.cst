@@ -7,7 +7,8 @@
 //
 // Papilio Retrocade board constraints (TRS80Nano)
 // From Papilio-Retrocade/C64Nano src/tang/retrocade/c64nano.cst (95ab772):
-// clk renamed clk_in, MSPI flash pins removed (the Apple core has none).
+// clk renamed clk_in; MSPI flash pins added back for the flash ROM boot (same pins as
+// NanoMig's and C64Nano's Retrocade pin files).
 // Tang Primer 20K (GW2A-LV18PG256C8/I7, 256-pin BGA)
 // ESP32-S3 companion via SPI, MiSTer SDRAM (16-bit), 27 MHz clock
 
@@ -139,3 +140,15 @@ IO_LOC "O_sdram_cas_n" K14;
 IO_PORT "O_sdram_cas_n" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
 IO_LOC "O_sdram_cs_n" L14;
 IO_PORT "O_sdram_cs_n" IO_TYPE=LVCMOS33 PULL_MODE=UP;
+
+// SPI FLASH (MSPI pins - must be enabled via use_mspi_as_gpio=1 in the build script)
+// The core reads the ROM from flash 0x220000 at power-up, then releases CLK, CS and DI (high-Z)
+// so the ESP32 bootloader can write the flash. CS keeps its pull-up.
+IO_LOC "mspi_clk" L10;
+IO_PORT "mspi_clk" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=12 BANK_VCCIO=3.3;
+IO_LOC "mspi_cs" M9;
+IO_PORT "mspi_cs" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=12 BANK_VCCIO=3.3;
+IO_LOC "mspi_do" P10;
+IO_PORT "mspi_do" IO_TYPE=LVCMOS33 PULL_MODE=NONE BANK_VCCIO=3.3;
+IO_LOC "mspi_di" R10;
+IO_PORT "mspi_di" IO_TYPE=LVCMOS33 PULL_MODE=NONE DRIVE=12 BANK_VCCIO=3.3;

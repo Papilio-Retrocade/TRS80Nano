@@ -39,7 +39,13 @@ module trs80nano (
 	inout  wire [15:0] IO_sdram_dq,
 	output wire [12:0] O_sdram_addr,
 	output wire [1:0]  O_sdram_ba,
-	output wire [1:0]  O_sdram_dqm
+	output wire [1:0]  O_sdram_dqm,
+
+	// SPI flash (ROM boot at power-up; released to the ESP32 bootloader afterwards)
+	inout  wire        mspi_clk,
+	inout  wire        mspi_cs,
+	inout  wire        mspi_di,
+	input  wire        mspi_do
 );
 
 // ------------------------------------------------------------------
@@ -147,6 +153,9 @@ wire        ioctl_download, ioctl_wr, ioctl_wait;
 wire [15:0] ioctl_index, ioctl_addr;
 wire [7:0]  ioctl_data;
 wire        ld_idle_busy, rom_loaded;
+wire        sd_ioctl_download, sd_ioctl_wr;
+wire [15:0] sd_ioctl_index, sd_ioctl_addr;
+wire [7:0]  sd_ioctl_data;
 
 sd_loader sd_loader_i (
 	.clk(clk_sys), .reset(!por_n),
@@ -155,15 +164,36 @@ sd_loader sd_loader_i (
 	.sd_byte_index(sd_byte_index), .sd_rd_data(sd_rd_data),
 	.sd_rd_byte_strobe(sd_rd_byte_strobe && rsrc_ld),
 	.img_mounted(sd_img_mounted[5:3]), .img_size(sd_img_size[31:0]),
-	.ioctl_download(ioctl_download), .ioctl_index(ioctl_index), .ioctl_addr(ioctl_addr),
-	.ioctl_data(ioctl_data), .ioctl_wr(ioctl_wr), .ioctl_wait(ioctl_wait),
+	.ioctl_download(sd_ioctl_download), .ioctl_index(sd_ioctl_index), .ioctl_addr(sd_ioctl_addr),
+	.ioctl_data(sd_ioctl_data), .ioctl_wr(sd_ioctl_wr), .ioctl_wait(ioctl_wait),
 	.busy(ld_idle_busy), .rom_loaded(rom_loaded)
 );
+
+// loader: flash -> memory, once at power-up (ROM at flash 0x220000).  An SD load always wins:
+// it stops the copy, or keeps it from starting, and takes the ioctl bus.
+wire        fl_ioctl_download, fl_ioctl_wr, fl_done, flash_rom_ok;
+wire [15:0] fl_ioctl_addr;
+wire [7:0]  fl_ioctl_data;
+wire        sdram_ready;
+
+flash_rom_boot flash_rom_boot_i (
+	.clk(clk_sys), .reset(!por_n), .start(sdram_ready), .abort(ld_idle_busy || rom_loaded),
+	.mspi_clk(mspi_clk), .mspi_cs(mspi_cs), .mspi_di(mspi_di), .mspi_do(mspi_do),
+	.ioctl_download(fl_ioctl_download), .ioctl_addr(fl_ioctl_addr), .ioctl_data(fl_ioctl_data),
+	.ioctl_wr(fl_ioctl_wr), .ioctl_wait(ioctl_wait),
+	.done(fl_done), .rom_valid(flash_rom_ok)
+);
+
+wire fl_sel       = fl_ioctl_download && !sd_ioctl_download;
+assign ioctl_download = fl_sel ? 1'b1            : sd_ioctl_download;
+assign ioctl_index    = fl_sel ? 16'd0           : sd_ioctl_index;
+assign ioctl_addr     = fl_sel ? fl_ioctl_addr   : sd_ioctl_addr;
+assign ioctl_data     = fl_sel ? fl_ioctl_data   : sd_ioctl_data;
+assign ioctl_wr       = fl_sel ? fl_ioctl_wr     : sd_ioctl_wr;
 
 // ------------------------------------------------------------------
 // SDRAM
 // ------------------------------------------------------------------
-wire        sdram_ready;
 wire [16:0] mem_a_addr, mem_b_addr;
 wire        mem_a_we, mem_b_we, mem_a_stall, mem_b_stall;
 wire [7:0]  mem_a_din, mem_a_dout, mem_b_din, mem_b_dout;
@@ -180,7 +210,7 @@ sdram16 sdram_i (
 // TRS-80
 // ------------------------------------------------------------------
 wire rom_download = ioctl_download && (ioctl_index == 16'd0);
-wire rom_ok       = rom_loaded;                                    // flash boot adds to this later
+wire rom_ok       = rom_loaded || flash_rom_ok;                    // SD ROM or flash ROM
 wire core_reset_c = !por_n || !sdram_ready || !rom_ok || rom_download || system_reset[0];
 reg  core_reset   = 1'b1;
 always @(posedge clk_sys) core_reset <= core_reset_c;   // registered: keeps the SDRAM ready flag out of the CPU paths

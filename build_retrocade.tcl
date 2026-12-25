@@ -17,6 +17,7 @@ add_file retro/misc/sector_dpram.v
 add_file retro/misc/sd_card.v
 add_file retro/misc/sd_rw.v
 add_file retro/misc/sdcmd_ctrl.v
+add_file retro/flash_rom_boot.v
 add_file retro/kbd_map.v
 add_file retro/pll.v
 add_file retro/sd_loader.v
