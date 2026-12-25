@@ -1,74 +1,49 @@
 //
-// HT1080Z for MiSTer Z80 Register Loader - For Loading and Jumping to PC
+// z80_regset.sv - start a loaded program by loading the T80 register set
 //
-// Copyright (c) 2020 Stephen Eddy
+// Copyright (c) 2026 Papilio Labs (TRS80Nano Retrocade port)
 //
-// All rights reserved
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU General Public License as published by the Free
+// Software Foundation, either version 3 of the License, or (at your option)
+// any later version. See LICENSE.
 //
-// Redistribution and use in source and synthezised forms, with or without
-// modification, are permitted provided that the following conditions are met:
+// Written new for TRS80Nano from the T80 DIR port layout (rtl/T80/T80.vhd).
+// It replaces an earlier module of the same name that had a non-commercial
+// licence; no code was taken from it.
 //
-// * Redistributions of source code must retain the above copyright notice,
-//   this list of conditions and the following disclaimer.
+// T80 DIR layout, low bit first: A[7:0] F[15:8] A'[23:16] F'[31:24] I[39:32]
+// R[47:40] SP[63:48] PC[79:64] BC DE HL IX BC' DE' HL' IY [207:80]
+// IM[209:208] IFF1[210] IFF2[211].
 //
-// * Redistributions in synthesized form must reproduce the above copyright
-//   notice, this list of conditions and the following disclaimer in the
-//   documentation and/or other materials provided with the distribution.
+// execute_method (OSD "CMD run"):
+//   0 = CAS  : PC = execute_addr, SP = SP_ADDR (0x4200, as after a cassette load)
+//   1 = JMP  : PC = execute_addr, SP kept
+//   2 = None : no register load (the program is only placed in memory)
+// All other registers are cleared, interrupts stay disabled, IM 0.
 //
-// * Neither the name of the author nor the names of other contributors may
-//   be used to endorse or promote products derived from this software without
-//   specific prior written agreement from the author.
-//
-// * License is granted for non-commercial use only.  A fee may not be charged
-//   for redistributions as source code or in synthesized/hardware form without 
-//   specific prior written agreement from the author.
-//
-// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
-// THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-// PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE
-// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-// POSSIBILITY OF SUCH DAMAGE.
 
 module z80_regset
 #( parameter
-        SP_ADDR = 16'h4200              // Stack pointer address
+	SP_ADDR = 16'h4200
 )
 (
-    input wire [15:0] execute_addr,     // Start address for program start
-    input wire execute_enable,   	    // Jump to start address (out_execute_addr) - Not implemented
-    input wire [1:0] execute_method,   	    // Jump to start address (out_execute_addr) - Not implemented
-	 input wire [15:0] REG_SP_ADDR,		 // Stack pointer from REG CPU
-    //input wire [211:0] dir_in,       // Z80 Register set as defined in T80pa / T80
+	input  wire [15:0]   execute_addr,
+	input  wire          execute_enable,
+	input  wire [1:0]    execute_method,
+	input  wire [15:0]   REG_SP_ADDR,     // current stack pointer of the CPU
 
-    output logic [211:0] dir_out,       // Z80 Register set as defined in T80pa / T80
-    output logic dir_set                // Signal to set registers
-); 
+	output logic [211:0] dir_out,
+	output logic         dir_set
+);
 
-always_comb
-begin
-    dir_out[211:0] <= {
-        2'b0,               // 211-210 - IFF2, IFF1
-        2'b0,               // 209-208 - IM
-        127'b0,             // 207-080 - Regular and Alt registers
-        //dir_in[211:80],
-        execute_addr[15:8], // 079-072 - PCH
-        execute_addr[7:0],  // 071-064 - PCL
-        execute_method==2'b00 ? SP_ADDR[15:0] : execute_method==2'b11 ? REG_SP_ADDR-16'd2 : REG_SP_ADDR,      // 063-048 - SP
-        //dir_in[47:0]
-        8'b0,               // 047-040 - R
-        8'b0,               // 039-032 - I
-        8'b1,               // 031-024 - Fp
-        8'b1,               // 023-016 - Ap
-        16'b1               // 015-000 - ACC
-    };
+wire [15:0] new_sp = (execute_method == 2'd0) ? SP_ADDR : REG_SP_ADDR;
+
+always_comb begin
+	dir_out        = 212'd0;
+	dir_out[63:48] = new_sp;
+	dir_out[79:64] = execute_addr;
+	dir_set        = execute_enable && (execute_method < 2'd2);
 end
-
-assign dir_set = execute_enable;
 
 endmodule

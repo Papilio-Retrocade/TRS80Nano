@@ -2,19 +2,21 @@
 
 This branch combines files under different licences. Every original header is kept.
 
-**Unresolved:** `rtl/cmd_loader.sv`, `rtl/keyboard.sv` and `rtl/z80_regset.sv` carry a
-header that grants use for **non-commercial purposes only** and forbids charging a fee.
-That is not compatible with a GPL-3.0 claim for the combined work, so the combined work
-must not be described as GPL-3.0 until these three are replaced or their authors give
-permission. Release is blocked on this (found in the Copilot review of PR #1).
+**Resolved on this branch:** `rtl/cmd_loader.sv`, `rtl/keyboard.sv` and `rtl/z80_regset.sv`
+used to carry a header that granted use for non-commercial purposes only (Mike Stirling /
+Sorgelig for the keyboard, Stephen Eddy and theflynn49 for the loader and register set).
+That clause is not compatible with GPL-3.0. All three files have been replaced by new
+GPL-3.0-or-later modules with the same names and port lists, written from the file
+formats, the Model I keyboard matrix and the T80 register port; no code was taken from
+the old files. The combined work is GPL-3.0-or-later.
 
 | Files | Author | Terms |
 |---|---|---|
 | `rtl/trs80.vhd`, `rtl/videoctrl.vhd` | Jozsef Laszlo (HT1080Z) | BSD-style, header kept |
 | `rtl/T80/*` | Daniel Wallner, Sorgelig | BSD-style, header kept |
-| `rtl/keyboard.sv` | Mike Stirling / Sorgelig | **non-commercial only**, header kept |
+| `rtl/keyboard.sv` | Papilio Labs (new, 2026) | GPL-3.0-or-later |
 | `rtl/ym2149.sv` | MikeJ, Sorgelig | BSD-style, header kept |
-| `rtl/cmd_loader.sv`, `rtl/z80_regset.sv` | Stephen Eddy, theflynn49 | **non-commercial only**, header kept |
+| `rtl/cmd_loader.sv`, `rtl/z80_regset.sv` | Papilio Labs (new, 2026) | GPL-3.0-or-later |
 | `rtl/fdc1771/*`, `rtl/dpram.v` | Till Harbaum, Stephen Eddy, Frank Bruno | GPL-3.0-or-later |
 | `rtl/micro_rs232.vhd` | see header | GPL-2.0-or-later |
 | `TRS-80.sv` (MiSTer top, to be replaced) | Alan Steremberg | no licence text in header |
@@ -27,10 +29,14 @@ No Tandy / Radio Shack ROM, DOS or software is part of this branch. The upstream
 history contains `releases/BOOT.ROM`; it was removed from the tree here. The owner
 supplies a 12 KB or 14 KB Model I ROM.
 
-## Open
+## Character glyph table
 
-The character glyph table inside `rtl/videoctrl.vhd` has no source note. Whether it
-is original or copied from Tandy's character ROM is not yet established.
+The glyph table inside `rtl/videoctrl.vhd` is under that file's BSD-style header. The
+letters, digits and punctuation are in Jozsef Laszlo's original HT1080Z core (MiST,
+2016-17); the symbols at 0x00-0x1F and small font tweaks were added by David Shadoff
+in the MiSTer port (Mar 24, 2020, commit b1c034f upstream). Neither gives a source for
+the shapes; they follow the common 5x7 character-generator font of the period. No
+character ROM image is part of this repository.
 
 ## Retrocade board layer (retro/)
 

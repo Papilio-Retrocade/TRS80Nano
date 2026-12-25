@@ -1,360 +1,166 @@
 //
-// HT1080Z for MiSTer Keyboard module
+// keyboard.sv - PS/2 set 2 key events to the TRS-80 Model I keyboard matrix
 //
-// Copyright (c) 2009-2011 Mike Stirling
-// Copyright (c) 2015-2017 Sorgelig
+// Copyright (c) 2026 Papilio Labs (TRS80Nano Retrocade port)
 //
-// All rights reserved
+// This program is free software: you can redistribute it and/or modify it
+// under the terms of the GNU General Public License as published by the Free
+// Software Foundation, either version 3 of the License, or (at your option)
+// any later version. See LICENSE.
 //
-// Redistribution and use in source and synthezised forms, with or without
-// modification, are permitted provided that the following conditions are met:
+// Written new for TRS80Nano from the Model I keyboard matrix and the PS/2
+// scan code set 2. It replaces an earlier module of the same name that had a
+// non-commercial licence; no code was taken from it. The port list is kept.
 //
-// * Redistributions of source code must retain the above copyright notice,
-//   this list of conditions and the following disclaimer.
+// Input  ps2_key: [10] toggles on every event, [9] pressed, [8] extended (E0),
+//        [7:0] scan code (retro/kbd_map.v makes these from USB key codes).
+// Output key_data: the CPU reads 0x3800-0x3BFF; each address bit A0-A7 that is
+//        1 selects one matrix row, the selected rows are ORed, 1 = pressed.
 //
-// * Redistributions in synthesized form must reproduce the above copyright
-//   notice, this list of conditions and the following disclaimer in the
-//   documentation and/or other materials provided with the distribution.
+//   row 0 (A0): @ A B C D E F G        row 4 (A4): 0 1 2 3 4 5 6 7
+//   row 1 (A1): H I J K L M N O        row 5 (A5): 8 9 : ; , - . /
+//   row 2 (A2): P Q R S T U V W        row 6 (A6): ENTER CLEAR BREAK UP DOWN LEFT RIGHT SPACE
+//   row 3 (A3): X Y Z                  row 7 (A7): SHIFT
 //
-// * Neither the name of the author nor the names of other contributors may
-//   be used to endorse or promote products derived from this software without
-//   specific prior written agreement from the author.
-//
-// * License is granted for non-commercial use only.  A fee may not be charged
-//   for redistributions as source code or in synthesized/hardware form without 
-//   specific prior written agreement from the author.
-//
-// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
-// THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-// PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE
-// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-// POSSIBILITY OF SUCH DAMAGE.
-//
-//
-// PS/2 scancode to TRS-80 matrix conversion
+// kblayout 0 (TRS-80): keys by position; the PC Shift key is the TRS-80 SHIFT.
+//    - = [ give : - @ (the keys right of 0 and right of P on the Model I).
+// kblayout 1 (PC): keys by the symbol printed on a US PC keyboard; SHIFT is
+//    added or removed for that key, e.g. Shift+2 gives @, Shift+; gives :,
+//    = gives SHIFT+- and ' gives SHIFT+7.
+// In both: Esc and Pause = BREAK, Tab, F1 and Home = CLEAR, Backspace = LEFT,
+//    arrows = arrows, Ctrl = SHIFT+DOWN, the keypad gives digits and + - * . .
 //
 
 module keyboard
 (
-	input             reset,		// reset when driven high
-	input             clk_sys,		// should be same clock as clk_sys from HPS_IO
-
-	input      [10:0] ps2_key,		// [7:0] - scancode,
-											// [8] - extended (i.e. preceded by scan 0xE0),
-											// [9] - pressed
-											// [10] - toggles with every press/release
-	
-	input       [7:0] addr,			// bottom 7 address lines from CPU for memory-mapped access
-	output      [7:0] key_data,	// data lines returned from scanning
-	
-	input					kblayout		// 0 = TRS-80 keyboard arrangement; 1 = PS/2 key assignment
-
-	// output reg [11:1] Fn = 0,
-	// output reg  [2:0] modif = 0
+	input             reset,
+	input             clk_sys,
+	input      [10:0] ps2_key,
+	input       [7:0] addr,
+	output      [7:0] key_data,
+	input             kblayout
 );
 
-reg  [7:0] keys[7:0];
-reg	[15:0] vkeys_ps2; // virtual key states from ps2, only for some keys, used to retain that the conditions for a key translation
-								// were met during the down scan code, and then it should be reset during the up scan code of the same key
-								// it is also used to retain the fact that the simulated shift key should be kept to avoid generating wrong keys
-reg  state_column = 0 ;
-reg   press_btn = 0;
-reg  [7:0] code;
-reg		  shiftstate = 0;
+// map result: {valid, force[1:0], row[2:0], col[2:0]}; force 0 = keep shift,
+// 1 = shift off, 2 = shift on
+localparam F_KEEP = 2'd0, F_OFF = 2'd1, F_ON = 2'd2;
 
-// Output addressed row to ULA
-assign key_data =  (addr[0] ? keys[0] : 8'b00000000)
-                 | (addr[1] ? keys[1] : 8'b00000000)
-                 | (addr[2] ? keys[2] : 8'b00000000)
-                 | (addr[3] ? keys[3] : 8'b00000000)
-                 | (addr[4] ? keys[4] : 8'b00000000)
-                 | (addr[5] ? keys[5] : 8'b00000000)
-                 | (addr[6] ? keys[6] : 8'b00000000)
-                 | (addr[7] ? keys[7] : 8'b00000000);
+function automatic [8:0] k(input [2:0] r, input [2:0] c, input [1:0] f);
+	k = {1'b1, f, r, c};
+endfunction
 
-reg  input_strobe = 0;
+function automatic [8:0] map(input [7:0] sc, input sh, input pc);
+	map = 9'd0;
+	case (sc)
+	// letters
+	8'h1C: map = k(0,1,F_KEEP); 8'h32: map = k(0,2,F_KEEP); 8'h21: map = k(0,3,F_KEEP); 8'h23: map = k(0,4,F_KEEP);
+	8'h24: map = k(0,5,F_KEEP); 8'h2B: map = k(0,6,F_KEEP); 8'h34: map = k(0,7,F_KEEP);
+	8'h33: map = k(1,0,F_KEEP); 8'h43: map = k(1,1,F_KEEP); 8'h3B: map = k(1,2,F_KEEP); 8'h42: map = k(1,3,F_KEEP);
+	8'h4B: map = k(1,4,F_KEEP); 8'h3A: map = k(1,5,F_KEEP); 8'h31: map = k(1,6,F_KEEP); 8'h44: map = k(1,7,F_KEEP);
+	8'h4D: map = k(2,0,F_KEEP); 8'h15: map = k(2,1,F_KEEP); 8'h2D: map = k(2,2,F_KEEP); 8'h1B: map = k(2,3,F_KEEP);
+	8'h2C: map = k(2,4,F_KEEP); 8'h3C: map = k(2,5,F_KEEP); 8'h2A: map = k(2,6,F_KEEP); 8'h1D: map = k(2,7,F_KEEP);
+	8'h22: map = k(3,0,F_KEEP); 8'h35: map = k(3,1,F_KEEP); 8'h1A: map = k(3,2,F_KEEP);
+
+	// digit row
+	8'h45: map = !pc ? k(4,0,F_KEEP) : sh ? k(5,1,F_ON)  : k(4,0,F_OFF);   // 0  )
+	8'h16: map = !pc ? k(4,1,F_KEEP) : sh ? k(4,1,F_ON)  : k(4,1,F_OFF);   // 1  !
+	8'h1E: map = !pc ? k(4,2,F_KEEP) : sh ? k(0,0,F_OFF) : k(4,2,F_OFF);   // 2  @
+	8'h26: map = !pc ? k(4,3,F_KEEP) : sh ? k(4,3,F_ON)  : k(4,3,F_OFF);   // 3  #
+	8'h25: map = !pc ? k(4,4,F_KEEP) : sh ? k(4,4,F_ON)  : k(4,4,F_OFF);   // 4  $
+	8'h2E: map = !pc ? k(4,5,F_KEEP) : sh ? k(4,5,F_ON)  : k(4,5,F_OFF);   // 5  %
+	8'h36: map = !pc ? k(4,6,F_KEEP) : sh ? k(6,3,F_OFF) : k(4,6,F_OFF);   // 6  ^ = up arrow
+	8'h3D: map = !pc ? k(4,7,F_KEEP) : sh ? k(4,6,F_ON)  : k(4,7,F_OFF);   // 7  &
+	8'h3E: map = !pc ? k(5,0,F_KEEP) : sh ? k(5,2,F_ON)  : k(5,0,F_OFF);   // 8  *
+	8'h46: map = !pc ? k(5,1,F_KEEP) : sh ? k(5,0,F_ON)  : k(5,1,F_OFF);   // 9  (
+	8'h4E: map = !pc ? k(5,2,F_KEEP) : sh ? 9'd0         : k(5,5,F_OFF);   // -  _
+	8'h55: map = !pc ? k(5,5,F_KEEP) : sh ? k(5,3,F_ON)  : k(5,5,F_ON);    // =  +
+
+	// punctuation
+	8'h54: map = !pc ? k(0,0,F_KEEP) : 9'd0;                                // [  -> @ (TRS-80 layout)
+	8'h0E: map = !pc ? k(0,0,F_KEEP) : 9'd0;                                // `  -> @ (TRS-80 layout)
+	8'h4C: map = !pc ? k(5,3,F_KEEP) : sh ? k(5,2,F_OFF) : k(5,3,F_OFF);   // ;  :
+	8'h52: map = !pc ? 9'd0          : sh ? k(4,2,F_ON)  : k(4,7,F_ON);    // '  "
+	8'h41: map = !pc ? k(5,4,F_KEEP) : sh ? k(5,4,F_ON)  : k(5,4,F_OFF);   // ,  <
+	8'h49: map = !pc ? k(5,6,F_KEEP) : sh ? k(5,6,F_ON)  : k(5,6,F_OFF);   // .  >
+	8'h4A: map = !pc ? k(5,7,F_KEEP) : sh ? k(5,7,F_ON)  : k(5,7,F_OFF);   // /  ? (also keypad /)
+
+	// control keys
+	8'h5A: map = k(6,0,F_KEEP);                       // Enter, keypad Enter
+	8'h0D, 8'h05: map = k(6,1,F_KEEP);                // Tab, F1 (and Home from kbd_map) = CLEAR
+	8'h76: map = k(6,2,F_KEEP);                       // Esc, Pause = BREAK
+	8'h75: map = k(6,3,F_KEEP);                       // up (keypad 8)
+	8'h72: map = k(6,4,F_KEEP);                       // down (keypad 2)
+	8'h6B, 8'h66: map = k(6,5,F_KEEP);                // left (keypad 4), Backspace
+	8'h74: map = k(6,6,F_KEEP);                       // right (keypad 6)
+	8'h29: map = k(6,7,F_KEEP);                       // Space
+	8'h14: map = k(6,4,F_ON);                         // Ctrl = SHIFT + DOWN
+
+	// keypad
+	8'h70: map = k(4,0,F_OFF); 8'h69: map = k(4,1,F_OFF); 8'h7A: map = k(4,3,F_OFF);
+	8'h73: map = k(4,5,F_OFF); 8'h6C: map = k(4,7,F_OFF); 8'h7D: map = k(5,1,F_OFF);
+	8'h71: map = k(5,6,F_OFF);                        // .
+	8'h7C: map = k(5,2,F_ON);                         // *
+	8'h7B: map = k(5,5,F_OFF);                        // -
+	8'h79: map = k(5,3,F_ON);                         // +
+	default: map = 9'd0;
+	endcase
+endfunction
+
+// extended (E0) codes, for a source that sends them; retro/kbd_map.v does not
+function automatic [8:0] map_key(input ext, input [7:0] sc, input sh, input pc);
+	if (!ext) map_key = map(sc, sh, pc);
+	else case (sc)
+	8'h6C: map_key = k(6,1,F_KEEP);                   // Home = CLEAR
+	8'h75, 8'h72, 8'h6B, 8'h74, 8'h5A, 8'h4A, 8'h14: map_key = map(sc, sh, pc);
+	default: map_key = 9'd0;                          // Ins, Del, End, PgUp/Dn, PrtSc, GUI
+	endcase
+endfunction
+
+reg  [63:0] mx = 64'd0;                  // matrix, bit = row*8 + column
+reg        lshift = 1'b0, rshift = 1'b0;
+reg  [1:0] force_sh = F_KEEP;
+reg  [8:0] force_key = 9'd0;              // {ext, code} that set force_sh
+reg        tgl_d = 1'b0, layout_d = 1'b0;
+
+wire        pressed = ps2_key[9];
+wire [7:0]  code    = ps2_key[7:0];
+wire        pc      = kblayout;
+wire        shifted = lshift | rshift;
+
+wire [8:0] m_now = map_key(ps2_key[8], code, shifted, pc);
+wire [8:0] m_sh0 = map_key(ps2_key[8], code, 1'b0,    pc);
+wire [8:0] m_sh1 = map_key(ps2_key[8], code, 1'b1,    pc);
 
 always @(posedge clk_sys) begin
-	reg old_reset = 0;
-	old_reset <= reset;
-
-	if(~old_reset & reset) begin
-		keys[0] <= 8'b00000000;
-		keys[1] <= 8'b00000000;
-		keys[2] <= 8'b00000000;
-		keys[3] <= 8'b00000000;
-		keys[4] <= 8'b00000000;
-		keys[5] <= 8'b00000000;
-		keys[6] <= 8'b00000000;
-		keys[7] <= 8'b00000000;
-		vkeys_ps2 <= 16'd0;
-		state_column <= 0 ;
-	end
-
-
-	if(input_strobe) begin
-
-	/* not used yet
-		case(code)
-			8'h59: modif[0]<= press_btn; // right shift
-			8'h11: modif[1]<= press_btn; // alt
-			8'h14: modif[2]<= press_btn; // ctrl
-			8'h05: Fn[1] <= press_btn; // F1
-			8'h06: Fn[2] <= press_btn; // F2
-			8'h04: Fn[3] <= press_btn; // F3
-			8'h0C: Fn[4] <= press_btn; // F4
-			8'h03: Fn[5] <= press_btn; // F5
-			8'h0B: Fn[6] <= press_btn; // F6
-			8'h83: Fn[7] <= press_btn; // F7
-			8'h0A: Fn[8] <= press_btn; // F8
-			8'h01: Fn[9] <= press_btn; // F9
-			8'h09: Fn[10]<= press_btn; // F10
-			8'h78: Fn[11]<= press_btn; // F11
-		endcase
-	*/
-
-		case(code)
-
-			//////////////////////////////
-			// For the first group of keys, the keyboard mode (TRS or PC) doesn't matter
-			// The results are the same either way
-			//////////////////////////////
-
-			8'h1c : keys[0][1] <= press_btn; // A
-			8'h32 : keys[0][2] <= press_btn; // B
-			8'h21 : keys[0][3] <= press_btn; // C
-			8'h23 : keys[0][4] <= press_btn; // D
-			8'h24 : keys[0][5] <= press_btn; // E
-			8'h2b : keys[0][6] <= press_btn; // F
-			8'h34 : keys[0][7] <= press_btn; // G
-			
-			8'h33 : keys[1][0] <= press_btn; // H
-			8'h43 : keys[1][1] <= press_btn; // I
-			8'h3b : keys[1][2] <= press_btn; // J
-			8'h42 : keys[1][3] <= press_btn; // K
-			8'h4b : keys[1][4] <= press_btn; // L
-			8'h3a : keys[1][5] <= press_btn; // M
-			8'h31 : keys[1][6] <= press_btn; // N
-			8'h44 : keys[1][7] <= press_btn; // O
-			
-			8'h4d : keys[2][0] <= press_btn; // P
-			8'h15 : keys[2][1] <= press_btn; // Q
-			8'h2d : keys[2][2] <= press_btn; // R
-			8'h1b : keys[2][3] <= press_btn; // S
-			8'h2c : keys[2][4] <= press_btn; // T
-			8'h3c : keys[2][5] <= press_btn; // U
-			8'h2a : keys[2][6] <= press_btn; // V
-			8'h1d : keys[2][7] <= press_btn; // W
-			
-			8'h22 : keys[3][0] <= press_btn; // X
-			8'h35 : keys[3][1] <= press_btn; // Y
-			8'h1a : keys[3][2] <= press_btn; // Z
-
-			8'h16 : keys[4][1] <= press_btn;	// 1
-			8'h26 : keys[4][3] <= press_btn; // 3
-			8'h25 : keys[4][4] <= press_btn; // 4
-			8'h2e : keys[4][5] <= press_btn; // 5
-
-
-			8'h41 : keys[5][4] <= press_btn; // ,<
-			8'h49 : keys[5][6] <= press_btn; // .>
-			8'h4a : keys[5][7] <= press_btn; // /?
-
-			8'h5a : keys[6][0] <= press_btn; // ENTER
-
-			8'h0d : keys[6][1] <= press_btn; // TAB (PC)    -> CLEAR (TRS)
-			8'h76 : keys[6][2] <= press_btn; // ESCAPE (PC) -> BREAK (TRS)
-
-			8'h75 : keys[6][3] <= press_btn; // UP ARROW
-			8'h72 : keys[6][4] <= press_btn; // DN ARROW
-			8'h6B : keys[6][5] <= press_btn; // LF ARROW (PC)  -> LF ARROW (TRS)
-			8'h66 : keys[6][5] <= press_btn; // BACKSPACE (PC) -> LF ARROW (TRS)
-			8'h74 : keys[6][6] <= press_btn; // RT ARROW
-			8'h29 : keys[6][7] <= press_btn; // SPACE
-			
-			// Left and right shift keys are combined
-			8'h12 : begin
-						keys[7][0] <= |(vkeys_ps2 & 16'b1111111111111110) || press_btn; // Left shift
-						vkeys_ps2[0] <= press_btn; 
-						shiftstate <= vkeys_ps2[1] || press_btn;
-					end
-
-			8'h59 : begin
-						keys[7][0] <= |(vkeys_ps2 & 16'b1111111111111101) || press_btn; // Right shift
-						vkeys_ps2[1] <= press_btn; 
-						shiftstate <= vkeys_ps2[0] || press_btn;
-					end
-			
-			// 8'h14 : keys[7][2] <= press_btn; // CTRL (Symbol Shift)
-			// The very impractical Model I CTRL key is shift-DN ARROW, it can be happily replaced by the PS2 Ctrl key in both Keyb modes
-			// We should do the same combining logic than the shift keys, but if the latter may pretty well be used for games, CTRL is not.
-			8'h14 : begin
-						vkeys_ps2[2] <= press_btn;
-						keys[6][4] <= press_btn;    // CTRL = shift-DN ARROW
-						keys[7][0] <= press_btn || |(vkeys_ps2 & 16'b1111111111111011); // reset only if no  other one wants shift forced
-					end
-
-			// Numpad new keys:
-			
-			8'h7b : keys[5][5] <= press_btn; // keypad -
-			8'h6c : keys[6][1] <= press_btn; // KYPD-7 (PC) -> CLEAR (TRS)
-
-			8'h7c : begin
-						vkeys_ps2[3] <= press_btn;			
-						keys[5][2] <= press_btn; // * (shifted)
-						keys[7][0] <= press_btn || |(vkeys_ps2 & 16'b1111111111110111);
-					end
-
-			8'h79 : begin
-						vkeys_ps2[4] <= press_btn;			
-						keys[5][3] <= press_btn; // + (shifted)
-						keys[7][0] <= press_btn || |(vkeys_ps2 & 16'b1111111111101111);
-					end
-
-
-			//////////////////////////////
-			// For the next group of keys, results depend on the keyboard mode (TRS or PC)
-			//////////////////////////////
-
-			
-			8'h54 : 															// [ (PC backslash)
-					if (kblayout == 0) begin
-						keys[0][0] <= press_btn;						// -> @ TRS			(TRS layout)
-					end														// -> no mapping	(PC layout)
-
-			8'h45 :															// 0			
-					if (vkeys_ps2[5] || ((kblayout == 1) && (shiftstate == 1) && (press_btn == 1) )) begin
-						vkeys_ps2[5] <= press_btn;
-						keys[5][1] <= press_btn;						// PC ')' -> 9 + shift (TRS)
-						keys[7][0] <= press_btn || |(vkeys_ps2 & 16'b1111111111011111); // reset only if no  other one wants shift forced
-					end
-					else begin
-						keys[4][0] <= press_btn;						// 0
-					end
-		
-			8'h1e :															// 2
-					if (vkeys_ps2[6] || ((kblayout == 1) && (shiftstate == 1) && (press_btn == 1) )) begin
-						vkeys_ps2[6] <= press_btn;					
-						keys[0][0] <= press_btn;						// PC '@" -> @ (TRS)
-					end
-					else begin
-						keys[4][2] <= press_btn;						// 2
-					end
-			
-			
-			8'h36 :															// 6
-					if (vkeys_ps2[7] || ((kblayout == 0) || (shiftstate == 0) && (press_btn == 1) )) begin
-						vkeys_ps2[7] <= press_btn;					
-						keys[4][6] <= press_btn;						// 6 (no mapping for '^' from PC)
-					end
-
-			8'h3d :															// 7
-					if (vkeys_ps2[8] || ((kblayout == 1) && (shiftstate == 1) && (press_btn == 1) )) begin
-						vkeys_ps2[8] <= press_btn;										
-						keys[4][6] <= press_btn;						// PC '&' -> '6' + shift (TRS)
-						keys[7][0] <= press_btn || |(vkeys_ps2 & 16'b1111111011111111);
-					end
-					else begin
-						keys[4][7] <= press_btn;						// 7
-					end
-			
-			8'h3e :															// 8
-					if (vkeys_ps2[9] || ((kblayout == 1) && (shiftstate == 1) && (press_btn == 1) )) begin
-						vkeys_ps2[9] <= press_btn;										
-						keys[5][2] <= press_btn;						// PC '*' -> ':' + shift (TRS)
-						keys[7][0] <= press_btn || |(vkeys_ps2 & 16'b1111110111111111);
-					end
-					else begin
-						keys[5][0] <= press_btn;						// 8
-					end
-			
-			8'h46 :															// 9
-					if (vkeys_ps2[10] || ((kblayout == 1) && (shiftstate == 1) && (press_btn == 1) )) begin
-						vkeys_ps2[10] <= press_btn;										
-						keys[5][0] <= press_btn;						// PC '(' -> '8' + shift (TRS)
-						keys[7][0] <= press_btn || |(vkeys_ps2 & 16'b1111101111111111);
-					end
-					else begin
-						keys[5][1] <= press_btn;						// 9
-					end
-
-
-			8'h4e :															// - (minus)
-					if (kblayout == 0) begin
-						keys[5][2] <= press_btn;						// :* (TRS)
-					end
-					else if ((shiftstate == 0) || (press_btn == 0) )begin
-						keys[5][5] <= press_btn;						// - (minus)
-					end
-
-			8'h4c :															// ;:
-					// if there is another key mapping that requires shift locked-in, we cannot force shift low, so skip it
-					// we cannot use vkeys_ps2 here, since this would FORCE shift, and we want the opposite
-					if (state_column || ( ((kblayout == 1) && (shiftstate == 1)) && (press_btn == 1)  )) begin
-					   if ( (~|(vkeys_ps2 & 16'b1111111111111100)) || (press_btn == 0) ) begin
-							keys[5][2] <= press_btn;						// ':' (not shifted)  (TRS)
-							if (press_btn == 1)
-							   keys[7][0] <= 1'b0 ; else 			 // upon release, shiftstate==1, so should be set to 1 
-								keys[7][0] <= |vkeys_ps2 ;
-						end
-						state_column <= press_btn;										
-					end
-					else begin
-						keys[5][3] <= press_btn;						// - (minus)
-					end
-
-			8'h55 :															// = +
-					if (kblayout == 1) begin
-						if (vkeys_ps2[13] || (shiftstate == 1)) begin						// if '=' on PC keyboard
-							keys[5][3] <= press_btn;					// ';' + shift (TRS)
-							vkeys_ps2[13] <= press_btn;										
-						end
-						if (vkeys_ps2[12] || (shiftstate == 0)) begin											// if '+' on PC keyboard
-							keys[5][5] <= press_btn;					// '-' + shift (TRS)
-							vkeys_ps2[12] <= press_btn;										
-						end
-						keys[7][0] <= press_btn || |(vkeys_ps2 & 16'b1100111111111111) ;
-					end
-					else begin
-						keys[5][5] <= press_btn;						// =
-					end
-
-			8'h52 :															// ' "
-					if (kblayout == 1) begin
-						if (vkeys_ps2[14] || (shiftstate == 1)) begin						// if (double-quote) on PC keyboard
-							vkeys_ps2[14] <= press_btn;										
-							keys[4][2] <= press_btn;					// '2' + shift (TRS)
-						end
-						if (vkeys_ps2[15] || (shiftstate == 0)) begin						// if (double-quote) on PC keyboard
-																				// if (apostrophe) on PC keyboard
-							vkeys_ps2[15] <= press_btn;										
-							keys[4][7] <= press_btn;					// '7' + shift (TRS)
-						end
-						keys[7][0] <= press_btn || |(vkeys_ps2 & 16'b0011111111111111) ;
-					end														// otherwise no mapping (TRS)
-
-			default: ;
-		endcase
+	tgl_d    <= ps2_key[10];
+	layout_d <= kblayout;
+	if (reset || layout_d != kblayout) begin
+		mx <= 64'd0;
+		lshift <= 1'b0; rshift <= 1'b0; force_sh <= F_KEEP;
+	end else if (ps2_key[10] != tgl_d) begin
+		if (code == 8'h12 && !ps2_key[8]) lshift <= pressed;
+		else if (code == 8'h59)           rshift <= pressed;
+		else if (pressed) begin
+			if (m_now[8]) begin
+				mx[m_now[5:0]] <= 1'b1;
+				force_sh  <= m_now[7:6];
+				force_key <= ps2_key[8:0];
+			end
+		end else begin
+			// the shift state may have changed since the press: release both mappings
+			if (m_sh0[8]) mx[m_sh0[5:0]] <= 1'b0;
+			if (m_sh1[8]) mx[m_sh1[5:0]] <= 1'b0;
+			if (force_key == ps2_key[8:0]) force_sh <= F_KEEP;
+		end
 	end
 end
 
-always @(posedge clk_sys) begin
-	reg old_state;
+wire shift_bit = (force_sh == F_ON) ? 1'b1 : (force_sh == F_OFF) ? 1'b0 : shifted;
 
-	input_strobe <= 0;
-	old_state <= ps2_key[10];
-
-	if(old_state != ps2_key[10]) begin
-		press_btn <= ps2_key[9];
-		code <= ps2_key[7:0];
-		input_strobe <= 1;
-	end
-end
+wire [7:0] row7 = {7'd0, shift_bit};
+assign key_data = (addr[0] ? mx[ 7: 0] : 8'h00) | (addr[1] ? mx[15: 8] : 8'h00) |
+                  (addr[2] ? mx[23:16] : 8'h00) | (addr[3] ? mx[31:24] : 8'h00) |
+                  (addr[4] ? mx[39:32] : 8'h00) | (addr[5] ? mx[47:40] : 8'h00) |
+                  (addr[6] ? mx[55:48] : 8'h00) | (addr[7] ? row7      : 8'h00);
 
 endmodule
